@@ -3,653 +3,819 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dry Leaf Compressor — Interactive Simulation</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Leaf Shredder — Bangalore Native Trees</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap');
 
   :root {
-    --amber-deep:   #6b3a10;
-    --amber-mid:    #a05a1a;
-    --amber-warm:   #c97828;
-    --amber-soft:   #e6a855;
-    --amber-pale:   #f5e2c0;
-    --rust:         #a83a1a;
-    --rust-pale:    #f5dbd0;
-    --cream:        #f7f1e8;
-    --cream-dark:   #ecddc8;
-    --paper:        #faf5ec;
-    --ink:          #1e1a14;
-    --ink-soft:     #3d3528;
-    --ink-muted:    #7a6e5e;
+    --bg: #141410;
+    --surface: #1e1e18;
+    --panel: #1e1e18;
+    --panel2: #252520;
+    --border: rgba(255,255,255,0.07);
+    --blade: #888870;
+    --carbon:    #e8a020;
+    --nitrogen:  #50c878;
+    --phosphorus:#60a0d8;
+    --potassium: #c060d8;
+    --calcium:   #e06060;
+    --magnesium: #40c8b8;
+    --sulfur:    #d4d060;
+    --text: #d4d0b8;
+    --text-dim: #7a7860;
+    --accent: #c8a840;
+    --accent2: #8ab840;
+    --red: #e05050;
   }
 
+  * { margin:0; padding:0; box-sizing:border-box; }
+
   body {
-    font-family: 'Lora', Georgia, serif;
-    background: var(--cream);
-    color: var(--ink);
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0 0 4rem;
-    position: relative;
-    overflow-x: hidden;
-  }
-
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-      radial-gradient(ellipse 700px 400px at 5% 15%, rgba(180,100,30,0.07) 0%, transparent 70%),
-      radial-gradient(ellipse 500px 600px at 92% 85%, rgba(168,58,26,0.06) 0%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .corner-decor {
-    position: fixed; top: 0; left: 0;
-    width: 200px; height: 200px;
-    opacity: 0.10; pointer-events: none; z-index: 0;
-  }
-  .corner-decor.br {
-    top: auto; left: auto; bottom: 0; right: 0;
-    transform: rotate(180deg);
   }
 
   header {
-    width: 100%; max-width: 760px;
-    padding: 3rem 2rem 1.5rem;
-    text-align: center; position: relative; z-index: 1;
-  }
-
-  .header-eyebrow {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.68rem; letter-spacing: 0.18em;
-    color: var(--amber-warm); text-transform: uppercase; margin-bottom: 0.75rem;
-  }
-
-  h1 {
-    font-size: clamp(2rem, 5vw, 3.2rem);
-    font-weight: 600; color: var(--amber-deep);
-    line-height: 1.15; margin-bottom: 0.5rem;
-  }
-  h1 em { font-style: italic; color: var(--amber-warm); }
-
-  .header-sub {
-    font-size: 1rem; color: var(--ink-muted);
-    font-style: italic; margin-top: 0.4rem;
-  }
-
-  .divider {
-    display: flex; align-items: center; gap: 12px;
-    margin: 1.25rem auto; max-width: 280px;
-  }
-  .divider-line { flex: 1; height: 1px; background: var(--cream-dark); }
-  .divider-icon { color: var(--amber-warm); font-size: 1rem; }
-
-  .sim-card {
-    width: 100%; max-width: 760px;
-    background: var(--paper);
-    border: 1px solid var(--cream-dark);
-    border-radius: 20px;
-    box-shadow: 0 6px 48px rgba(107,58,16,0.10), 0 1px 4px rgba(107,58,16,0.05);
-    overflow: hidden; position: relative; z-index: 1; margin: 0 1rem;
-  }
-
-  .progress-bar { display: flex; height: 3px; }
-  .prog-seg { flex: 1; background: var(--cream-dark); transition: background 0.5s ease; }
-  .prog-seg.done   { background: var(--amber-warm); }
-  .prog-seg.active { background: var(--amber-soft); }
-
-  .stage-meta {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1rem 1.5rem 0.75rem;
-    border-bottom: 1px solid var(--cream-dark);
-  }
-
-  .stage-chip {
-    font-family: 'DM Mono', monospace; font-size: 0.68rem;
-    letter-spacing: 0.1em; background: var(--amber-pale);
-    color: var(--amber-mid); padding: 4px 12px; border-radius: 20px;
-  }
-
-  .stage-dots { display: flex; gap: 7px; }
-  .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--cream-dark); transition: background 0.4s, transform 0.3s;
-  }
-  .dot.done   { background: var(--amber-warm); }
-  .dot.active { background: var(--amber-deep); transform: scale(1.3); }
-
-  .visual-area {
     width: 100%;
-    background: linear-gradient(180deg, #f5ede0 0%, #ede0cc 100%);
-    border-bottom: 1px solid var(--cream-dark);
-    position: relative; overflow: hidden;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 100;
   }
-  .visual-area svg { display: block; width: 100%; }
+  header h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.5px; color: var(--accent); }
+  header .sub { font-size: 11px; color: var(--text-dim); }
+  header .city { display: none; }
 
-  .stage-name { padding: 1.25rem 1.5rem 0.25rem; }
-  .stage-number {
-    font-family: 'DM Mono', monospace; font-size: 0.65rem;
-    color: var(--ink-muted); letter-spacing: 0.12em;
-    text-transform: uppercase; margin-bottom: 4px;
-  }
-  .stage-title { font-size: 1.4rem; font-weight: 600; color: var(--amber-deep); line-height: 1.2; }
-
-  .explanation { padding: 0.75rem 1.5rem 1rem; }
-  .explanation p { font-size: 0.95rem; line-height: 1.75; color: var(--ink-soft); }
-
-  .insight-box {
-    margin-top: 0.85rem; display: flex; align-items: flex-start; gap: 10px;
-    background: var(--rust-pale); border-left: 3px solid var(--rust);
-    border-radius: 0 8px 8px 0; padding: 0.6rem 1rem;
-  }
-  .insight-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
-  .insight-text {
-    font-family: 'DM Mono', monospace; font-size: 0.75rem;
-    color: #6b2010; line-height: 1.55;
+  .workspace {
+    display: flex;
+    gap: 20px;
+    padding: 20px 28px;
+    width: 100%;
+    max-width: 1380px;
+    align-items: flex-start;
   }
 
-  .controls {
-    padding: 1rem 1.5rem 1.5rem; display: flex; gap: 10px;
-    flex-wrap: wrap; border-top: 1px solid var(--cream-dark); align-items: center;
+  /* ===== LEFT col ===== */
+  .left-col { display:flex; flex-direction:column; gap:12px; min-width:210px; max-width:210px; }
+
+  .col-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
   }
 
-  .btn {
-    font-family: 'DM Mono', monospace; font-size: 0.72rem;
-    letter-spacing: 0.05em; padding: 9px 18px; border-radius: 8px;
-    border: 1.5px solid var(--cream-dark); background: transparent;
-    color: var(--ink-soft); cursor: pointer;
-    transition: all 0.18s ease; white-space: nowrap;
+  .tree-card {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:7px; padding:9px 12px; cursor:pointer;
+    transition:all 0.15s; position:relative; overflow:hidden;
   }
-  .btn:hover:not(:disabled) { background: var(--cream-dark); }
-  .btn:active:not(:disabled) { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .tree-card::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+    border-radius:3px 0 0 3px; background:var(--tree-color,#888);
+    opacity:0.5; transition:opacity 0.15s;
+  }
+  .tree-card:hover { background:var(--panel2); }
+  .tree-card:hover::before { opacity:1; }
+  .tree-card.selected { background:var(--panel2); border-color:rgba(255,255,255,0.12); }
+  .tree-card.selected::before { opacity:1; }
+  .tree-name { font-size:12px; font-weight:500; color:var(--text); line-height:1.3; }
+  .tree-sci  { font-size:10px; color:var(--text-dim); font-style:italic; margin-top:1px; }
+  .tree-leaf-icon { display:none; }
 
-  .btn-primary { background: var(--amber-deep); border-color: var(--amber-deep); color: #fff; }
-  .btn-primary:hover:not(:disabled) { background: var(--amber-mid); border-color: var(--amber-mid); }
-  .btn-complete { background: var(--rust); border-color: var(--rust); color: #fff; cursor: default; }
-  .controls-spacer { flex: 1; }
+  .leaf-drag-zone {
+    background:var(--panel); border:1px dashed rgba(255,255,255,0.12);
+    border-radius:10px; padding:10px 12px;
+    display:flex; align-items:center; gap:10px;
+    cursor:grab; transition:all 0.15s; margin-top:4px;
+  }
+  .leaf-drag-zone:hover { border-color:var(--accent); background:var(--panel2); }
+  .leaf-drag-zone.dragging { opacity:0.4; cursor:grabbing; }
+  .leaf-svg-wrap { width:56px; height:56px; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5)); flex-shrink:0; }
+  .leaf-svg-wrap svg { width:100%; height:100%; }
+  .drag-hint { font-size: 10px; color: var(--text-dim); }
 
-  footer {
-    margin-top: 2rem; font-family: 'DM Mono', monospace;
-    font-size: 0.65rem; color: var(--ink-muted);
-    letter-spacing: 0.08em; text-align: center; position: relative; z-index: 1;
-  }
+  /* ===== CENTRE col ===== */
+  .centre-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:0; min-width:290px; max-width:310px; }
 
-  @keyframes fallIn {
-    from { opacity:0; transform:translateY(-25px) rotate(-10deg); }
-    to   { opacity:1; transform:translateY(0) rotate(0deg); }
-  }
-  @keyframes driftLeaf {
-    0%,100% { transform:translateY(0) rotate(0deg); }
-    40% { transform:translateY(-4px) rotate(1.5deg); }
-    70% { transform:translateY(3px) rotate(-1deg); }
-  }
-  @keyframes slideDown {
-    from { opacity:0; transform:translateY(-15px); }
-    to   { opacity:1; transform:translateY(0); }
-  }
-  @keyframes pressPlate {
-    0%   { transform:translateY(-28px); opacity:0; }
-    65%  { transform:translateY(5px); }
-    100% { transform:translateY(0); opacity:1; }
-  }
-  @keyframes crackPulse {
-    0%,100% { opacity:0.4; }
-    50% { opacity:1; }
-  }
-  @keyframes dustFloat {
-    0%   { opacity:0; transform:translateY(0); }
-    40%  { opacity:0.7; }
-    100% { opacity:0; transform:translateY(-16px) translateX(6px); }
-  }
-  @keyframes crumbleSettle {
-    0%  { opacity:0; transform:scale(0.95); }
-    100%{ opacity:1; transform:scale(1); }
-  }
-  @keyframes sparkle {
-    0%,100% { opacity:0; transform:scale(0); }
-    50% { opacity:1; transform:scale(1); }
-  }
-  @keyframes finalReveal {
-    0%  { opacity:0; transform:scale(0.92); }
-    60% { transform:scale(1.02); }
-    100%{ opacity:1; transform:scale(1); }
-  }
+  .shredder-wrap { position:relative; width:290px; }
+  .hopper { position:relative; width:230px; margin:0 auto; }
+  .hopper-svg { width:100%; height:auto; filter:drop-shadow(0 -4px 16px rgba(0,0,0,0.5)); }
+  .drop-zone { position:absolute; top:8px; left:50%; transform:translateX(-50%); width:150px; height:56px; border-radius:6px; transition:all 0.2s; z-index:10; }
+  .drop-zone.active { background:rgba(200,168,64,0.15); box-shadow:0 0 20px rgba(200,168,64,0.3),inset 0 0 20px rgba(200,168,64,0.1); border:2px dashed var(--accent); }
+  .machine-body-wrap { width:250px; margin:0 auto; position:relative; }
+  .machine-body-svg { width:100%; height:auto; }
+  .blade-container { position:absolute; top:28%; left:50%; transform:translateX(-50%); width:80%; height:26px; display:flex; align-items:center; justify-content:center; gap:3px; overflow:hidden; }
+  .blade-tooth { width:13px; height:21px; background:var(--blade); clip-path:polygon(20% 0%,80% 0%,100% 50%,80% 100%,20% 100%,0% 50%); }
+  .blade-tooth.spinning { animation:bladeFlicker 0.08s infinite alternate; background:#bbb; }
+  @keyframes bladeFlicker { from{transform:scaleY(1);background:#aaa} to{transform:scaleY(0.85);background:#ddd} }
+  .output-chute { width:190px; margin:0 auto; }
+  .output-chute-svg { width:100%; height:auto; }
+  .collection-bin { width:230px; margin:0 auto; position:relative; min-height:95px; }
+  .bin-svg { width:100%; height:auto; }
+  .mulch-pile { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); width:80%; display:flex; flex-wrap:wrap; gap:2px; justify-content:center; align-items:flex-end; min-height:36px; padding:4px; }
+  .mulch-bit { border-radius:2px; opacity:0; animation:mulchAppear 0.4s forwards; }
+  @keyframes mulchAppear { from{opacity:0;transform:translateY(-10px) rotate(var(--r,0deg))} to{opacity:1;transform:translateY(0) rotate(var(--r,0deg))} }
+  .shred-flash { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(200,168,64,0.08); border-radius:8px; opacity:0; pointer-events:none; }
+  .shred-flash.go { animation:flashAnim 0.5s ease-out forwards; }
+  @keyframes flashAnim { 0%{opacity:1}100%{opacity:0} }
 
-  @media (max-width: 600px) {
-    header { padding: 2rem 1rem 1rem; }
-    .stage-meta { padding: 0.75rem 1rem; }
-    .stage-name { padding: 1rem 1rem 0.25rem; }
-    .explanation { padding: 0.5rem 1rem 0.75rem; }
-    .controls { padding: 0.75rem 1rem 1.25rem; gap: 8px; }
-    .btn { padding: 8px 12px; font-size: 0.65rem; }
-  }
+  .weight-box { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:13px 16px; margin-top:12px; width:100%; max-width:290px; }
+  .kg-display { display:flex; align-items:baseline; justify-content:center; gap:4px; margin-bottom:10px; }
+  .kg-num { font-size:38px; font-weight:300; color:var(--accent); line-height:1; transition:color 0.2s; }
+  .kg-unit { font-size:12px; color:var(--text-dim); margin-bottom:4px; }
+  .kg-slider { -webkit-appearance:none; appearance:none; width:100%; height:4px; border-radius:2px; outline:none; cursor:pointer; background:linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill,2.6%), rgba(255,255,255,0.1) var(--fill,2.6%), rgba(255,255,255,0.1) 100%); }
+  .kg-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--accent); border:3px solid var(--bg); box-shadow:0 0 0 1px var(--accent),0 2px 8px rgba(0,0,0,0.5); cursor:grab; transition:transform 0.1s; }
+  .kg-slider::-webkit-slider-thumb:active { cursor:grabbing; transform:scale(1.2); }
+  .kg-slider::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:var(--accent); border:3px solid var(--bg); }
+  .kg-ticks { display:flex; justify-content:space-between; margin-top:5px; }
+  .kg-tick { font-size:9px; color:var(--text-dim); opacity:0.4; }
+  .kg-category { display: none; }
+  .status-bar { font-size:11px; color:var(--text-dim); margin-top:8px; min-height:18px; text-align:center; }
+  .status-bar.active { color:var(--accent); }
+
+  #drag-ghost { position:fixed; pointer-events:none; z-index:9999; opacity:0.9; transform:translate(-50%,-50%) rotate(12deg) scale(1.1); filter:drop-shadow(0 8px 20px rgba(0,0,0,0.6)); display:none; }
+  .particle { position:fixed; pointer-events:none; z-index:9998; border-radius:2px; animation:particleFall 0.7s ease-in forwards; }
+  @keyframes particleFall { 0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(80px) rotate(360deg)} }
+
+  /* ===== RIGHT col ===== */
+  .right-col { flex:1; min-width:380px; display:flex; flex-direction:column; gap:11px; }
+
+  .summary-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .stat-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:11px 13px; text-align:center; }
+  .stat-num { font-size:28px; font-weight:300; color:var(--accent); line-height:1; }
+  .stat-unit { font-size:9px; color:var(--text-dim); margin-top:2px; }
+
+  .nut-panel { background:var(--panel); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .nut-panel-header { display:flex; align-items:center; justify-content:space-between; padding:11px 15px 9px; border-bottom:1px solid var(--border); }
+  .nut-panel-header h3 { font-size:11px; font-weight:500; color:var(--text-dim); }
+  .basis-tag { font-size:10px; color:var(--text-dim); background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:2px 8px; }
+
+  .nut-table { width:100%; border-collapse:collapse; }
+  .nut-table thead th { font-size:9px; color:var(--text-dim); text-transform:uppercase; padding:7px 14px 5px; text-align:left; border-bottom:1px solid var(--border); }
+  .nut-table thead th.r { text-align:right; }
+  .nut-table tbody tr { border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.1s; }
+  .nut-table tbody tr:last-child { border-bottom:none; }
+  .nut-table tbody tr:hover { background:rgba(255,255,255,0.02); }
+  .nut-table td { padding:8px 14px; vertical-align:middle; }
+
+  .nut-elem-cell { display:flex; align-items:center; gap:8px; }
+  .nut-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .nut-name { font-size:12px; font-weight:500; }
+  .nut-sym  { font-size:10px; color:var(--text-dim); }
+  .nut-bar-bg { height:3px; background:rgba(255,255,255,0.07); border-radius:2px; overflow:hidden; width:70px; }
+  .nut-bar-fill { height:100%; border-radius:2px; transition:width 0.7s cubic-bezier(0.34,1.56,0.64,1); }
+  .nut-pct-cell { font-size:10px; text-align:right; color:var(--text-dim); white-space:nowrap; }
+  .nut-g-wrap { text-align:right; }
+  .nut-g-val { font-size:16px; font-weight:400; transition:color 0.2s; display:block; line-height:1.1; }
+  .nut-g-unit { font-size:9px; color:var(--text-dim); }
+
+  /* cumulative vs per-batch toggle */
+  .view-toggle { display:flex; gap:4px; }
+  .vtbtn { font-size:10px; padding:3px 9px; border-radius:4px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer; transition:all 0.12s; }
+  .vtbtn.active { background:var(--accent); color:#141410; border-color:var(--accent); font-weight:600; }
+
+  /* tree info */
+  .tree-info-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:13px 15px; }
+  .tree-info-card h3 { font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:9px; }
+  .tree-info-name { font-size:14px; font-weight:500; }
+  .tree-info-sci  { font-size:10px; color:var(--text-dim); font-style:italic; margin-bottom:6px; }
+  .tree-info-desc { font-size:11px; color:var(--text-dim); line-height:1.65; }
+  .tree-tag { display:inline-block; font-size:9px; padding:2px 7px; border-radius:4px; border:1px solid; margin:4px 2px 0 0; }
+
+  .reset-btn { width:100%; padding:8px; background:transparent; border:1px solid rgba(255,255,255,0.08); border-radius:6px; color:var(--text-dim); font-size:11px; cursor:pointer; transition:all 0.15s; text-transform:uppercase; letter-spacing:1px; }
+  .reset-btn:hover { border-color:rgba(255,100,100,0.35); color:#ff6060; }
 </style>
 </head>
 <body>
 
-<svg class="corner-decor" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <ellipse cx="50" cy="40" rx="28" ry="16" fill="#a05a1a" transform="rotate(-35 50 40)"/>
-  <line x1="50" y1="30" x2="50" y2="56" stroke="#6b3a10" stroke-width="1.2"/>
-  <ellipse cx="30" cy="90" rx="22" ry="12" fill="#c97828" transform="rotate(20 30 90)"/>
-  <line x1="30" y1="82" x2="30" y2="104" stroke="#6b3a10" stroke-width="1"/>
-  <ellipse cx="80" cy="75" rx="18" ry="10" fill="#a83a1a" transform="rotate(-55 80 75)"/>
-  <ellipse cx="55" cy="130" rx="20" ry="11" fill="#e6a855" transform="rotate(10 55 130)"/>
-</svg>
-<svg class="corner-decor br" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <ellipse cx="50" cy="40" rx="28" ry="16" fill="#a05a1a" transform="rotate(-35 50 40)"/>
-  <line x1="50" y1="30" x2="50" y2="56" stroke="#6b3a10" stroke-width="1.2"/>
-  <ellipse cx="30" cy="90" rx="22" ry="12" fill="#c97828" transform="rotate(20 30 90)"/>
-  <ellipse cx="80" cy="75" rx="18" ry="10" fill="#a83a1a" transform="rotate(-55 80 75)"/>
-  <ellipse cx="55" cy="130" rx="20" ry="11" fill="#e6a855" transform="rotate(10 55 130)"/>
-</svg>
-
 <header>
-  <p class="header-eyebrow">Interactive Science Simulation</p>
-  <h1>Compressing <em>Dry Leaves</em></h1>
-  <p class="header-sub">Six stages from brittle autumn leaf to flat, preserved specimen</p>
-  <div class="divider">
-    <div class="divider-line"></div>
-    <span class="divider-icon">🍂</span>
-    <div class="divider-line"></div>
-  </div>
+  <h1>LEAF SHREDDER</h1>
+  <span class="sub">COMPOST CALCULATOR</span>
+  <span class="city">📍 Bengaluru, India</span>
 </header>
 
-<div class="sim-card">
-  <div class="progress-bar" id="progress-bar"></div>
-  <div class="stage-meta">
-    <span class="stage-chip" id="stage-chip">Stage 1 of 6</span>
-    <div class="stage-dots" id="stage-dots"></div>
-  </div>
-  <div class="visual-area">
-    <svg id="sim-svg" viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg"></svg>
-  </div>
-  <div class="stage-name">
-    <div class="stage-number" id="stage-number">01 — Collection</div>
-    <div class="stage-title" id="stage-title">The dry autumn leaf</div>
-  </div>
-  <div class="explanation">
-    <p id="explanation-text"></p>
-    <div class="insight-box">
-      <span class="insight-icon">🔬</span>
-      <span class="insight-text" id="insight-text"></span>
+<div class="workspace">
+
+  <!-- LEFT -->
+  <div class="left-col">
+    <div class="col-label">— Select Tree Species</div>
+    <div id="tree-cards"></div>
+    <div>
+      <div class="col-label" style="margin-top:10px">— Drag to Shredder →</div>
+      <div class="leaf-drag-zone" id="leaf-drag" draggable="false">
+        <div class="leaf-svg-wrap"><svg viewBox="0 0 80 80" id="leaf-svg-el"></svg></div>
+        <div>
+          <div id="drag-hint-name" style="font-size:11px;font-weight:500;color:var(--text-dim);margin-bottom:3px">Pick a tree</div>
+          <div class="drag-hint">drag → hopper</div>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="controls">
-    <button class="btn" id="btn-prev" onclick="prevStage()" disabled>← Previous stage</button>
-    <div class="controls-spacer"></div>
-    <button class="btn btn-primary" id="btn-next" onclick="nextStage()">Next: place in press →</button>
+
+  <!-- CENTRE: machine -->
+  <div class="centre-col">
+    <div class="shredder-wrap">
+
+      <div class="hopper" id="hopper">
+        <svg class="hopper-svg" viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hG" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#2a2a1e"/>
+              <stop offset="50%" style="stop-color:#484838"/>
+              <stop offset="100%" style="stop-color:#2a2a1e"/>
+            </linearGradient>
+          </defs>
+          <polygon points="20,8 220,8 190,112 50,112" fill="url(#hG)" stroke="#5a5a45" stroke-width="1.5"/>
+          <polygon points="20,8 120,8 110,2 10,2" fill="#3a3a2e" stroke="#5a5a45" stroke-width="1"/>
+          <polygon points="120,8 220,8 230,2 110,2" fill="#454535" stroke="#5a5a45" stroke-width="1" transform="rotate(-15,175,5)"/>
+          <polygon points="50,20 190,20 175,108 65,108" fill="rgba(0,0,0,0.22)"/>
+          <line x1="20" y1="8" x2="220" y2="8" stroke="#888870" stroke-width="2"/>
+          <text x="120" y="72" text-anchor="middle" font-size="18" fill="rgba(200,168,64,0.22)" font-family="sans-serif">↓</text>
+        </svg>
+        <div class="drop-zone" id="drop-zone"></div>
+        <div class="shred-flash" id="shred-flash"></div>
+      </div>
+
+      <div class="machine-body-wrap">
+        <svg class="machine-body-svg" viewBox="0 0 260 160" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bG" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#202018"/>
+              <stop offset="45%" style="stop-color:#383828"/>
+              <stop offset="100%" style="stop-color:#202018"/>
+            </linearGradient>
+            <linearGradient id="bT" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#484838"/>
+              <stop offset="100%" style="stop-color:#202018"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="0" width="240" height="155" rx="6" fill="url(#bG)" stroke="#4a4a38" stroke-width="1.5"/>
+          <rect x="10" y="0" width="240" height="20" rx="6" fill="url(#bT)" stroke="#5a5a45" stroke-width="1"/>
+          <line x1="10" y1="80" x2="250" y2="80" stroke="#141410" stroke-width="2"/>
+          <rect x="30" y="48" width="200" height="30" rx="4" fill="#141410" stroke="#3a3a2e"/>
+          <ellipse cx="130" cy="120" rx="40" ry="22" fill="#141410" stroke="#3a3a2e" stroke-width="1.5"/>
+          <ellipse cx="130" cy="120" rx="28" ry="14" fill="#202018" stroke="#4a4a38"/>
+          <circle cx="25" cy="10" r="3" fill="#5a5a45"/><circle cx="235" cy="10" r="3" fill="#5a5a45"/>
+          <circle cx="25" cy="148" r="3" fill="#5a5a45"/><circle cx="235" cy="148" r="3" fill="#5a5a45"/>
+          <line x1="18" y1="90" x2="18" y2="105" stroke="#3a3a2e" stroke-width="2"/>
+          <line x1="18" y1="108" x2="18" y2="120" stroke="#3a3a2e" stroke-width="2"/>
+          <line x1="18" y1="123" x2="18" y2="135" stroke="#3a3a2e" stroke-width="2"/>
+          <line x1="242" y1="90" x2="242" y2="105" stroke="#3a3a2e" stroke-width="2"/>
+          <line x1="242" y1="108" x2="242" y2="120" stroke="#3a3a2e" stroke-width="2"/>
+          <line x1="242" y1="123" x2="242" y2="135" stroke="#3a3a2e" stroke-width="2"/>
+          <rect x="90" y="145" width="80" height="14" rx="3" fill="#141410" stroke="#3a3a2e"/>
+        </svg>
+        <div class="blade-container" id="blade-container">
+          <div class="blade-tooth"></div><div class="blade-tooth"></div><div class="blade-tooth"></div>
+          <div class="blade-tooth"></div><div class="blade-tooth"></div><div class="blade-tooth"></div>
+          <div class="blade-tooth"></div><div class="blade-tooth"></div><div class="blade-tooth"></div>
+        </div>
+      </div>
+
+      <div class="output-chute">
+        <svg class="output-chute-svg" viewBox="0 0 200 50" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="60,0 140,0 160,50 40,50" fill="#202018" stroke="#3a3a2e" stroke-width="1.5"/>
+          <line x1="60" y1="0" x2="140" y2="0" stroke="#4a4a38" stroke-width="2"/>
+          <g id="chute-stream" opacity="0">
+            <line x1="90" y1="4" x2="88" y2="46" stroke="#8B6914" stroke-width="2" opacity="0.6"/>
+            <line x1="100" y1="4" x2="100" y2="46" stroke="#c4a040" stroke-width="1.5" opacity="0.5"/>
+            <line x1="110" y1="4" x2="112" y2="46" stroke="#8B6914" stroke-width="2" opacity="0.6"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="collection-bin">
+        <svg class="bin-svg" viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="binG" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#202018"/>
+              <stop offset="50%" style="stop-color:#282820"/>
+              <stop offset="100%" style="stop-color:#202018"/>
+            </linearGradient>
+          </defs>
+          <polygon points="20,0 220,0 200,110 40,110" fill="url(#binG)" stroke="#4a4a38" stroke-width="1.5"/>
+          <line x1="20" y1="0" x2="220" y2="0" stroke="#5a5a45" stroke-width="2"/>
+          <rect x="30" y="30" width="16" height="40" rx="8" fill="#141410" stroke="#3a3a2e"/>
+          <rect x="194" y="30" width="16" height="40" rx="8" fill="#141410" stroke="#3a3a2e"/>
+        </svg>
+        <div class="mulch-pile" id="mulch-pile"></div>
+      </div>
+
+    </div>
+
+    <div class="weight-box">
+      <div class="col-label">Batch Weight of Dried Leaves</div>
+      <div class="kg-display">
+        <div class="kg-num" id="kg-num">0.5</div>
+        <div class="kg-unit">KG</div>
+      </div>
+      <input type="range" class="kg-slider" id="kg-slider" min="1" max="40" value="1" step="1">
+      <div class="kg-ticks">
+        <span class="kg-tick">0.5</span>
+        <span class="kg-tick">5</span>
+        <span class="kg-tick">10</span>
+        <span class="kg-tick">15</span>
+        <span class="kg-tick">20</span>
+      </div>
+      <div class="kg-category" id="kg-category" style="color:var(--nitrogen)">LIGHT</div>
+    </div>
+
+    <div class="status-bar" id="status-bar">Select a tree, set weight, then drag leaf →</div>
   </div>
+
+  <!-- RIGHT: nutrient panel -->
+  <div class="right-col">
+
+    <div class="summary-row">
+      <div class="stat-card">
+        <div class="col-label">Batches</div>
+        <div class="stat-num" id="leaf-count">0</div>
+        <div class="stat-unit">SHREDDED</div>
+      </div>
+      <div class="stat-card">
+        <div class="col-label">Total Input</div>
+        <div class="stat-num" id="total-mass-disp">0</div>
+        <div class="stat-unit">KG LEAVES</div>
+      </div>
+      <div class="stat-card">
+        <div class="col-label">Batch Size</div>
+        <div class="stat-num" id="batch-disp">0.5</div>
+        <div class="stat-unit">KG / BATCH</div>
+      </div>
+    </div>
+
+    <div class="nut-panel">
+      <div class="nut-panel-header">
+        <h3>Elemental Composition</h3>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="view-toggle">
+            <button class="vtbtn active" id="vt-batch" onclick="setView('batch')">Per Batch</button>
+            <button class="vtbtn" id="vt-total" onclick="setView('total')">Cumulative</button>
+          </div>
+          <span class="basis-tag" id="basis-tag">0.5 kg</span>
+        </div>
+      </div>
+      <table class="nut-table">
+        <thead>
+          <tr>
+            <th style="min-width:130px">Element</th>
+            <th>Trend</th>
+            <th class="r">% dry wt</th>
+            <th class="r">Mass</th>
+          </tr>
+        </thead>
+        <tbody id="nut-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="tree-info-card" id="tree-info-card">
+      <h3>Selected Tree</h3>
+      <div id="tree-info-body">
+        <div style="font-size:11px;color:var(--text-dim);opacity:0.5">Pick a tree from the left panel to see details and leaf chemistry.</div>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="reset-btn">↺ Reset All</button>
+
+  </div>
+
 </div>
 
-<footer>Dry Leaf Compressor Simulation &nbsp;·&nbsp; Open in any browser &nbsp;·&nbsp; Share freely</footer>
+<div id="drag-ghost">
+  <svg id="ghost-svg" width="70" height="70" viewBox="0 0 80 80"></svg>
+</div>
 
 <script>
-const AMBER = '#c97828', AMBER2 = '#a05a1a', RUST = '#a83a1a', BROWN = '#7a4a20', TAN = '#d4a060';
-
-const STAGES = [
+// ============================================================
+// DATA: 6 Bangalore-native / common urban trees
+// Elemental composition as % of dry leaf weight.
+// Sources: published litter chemistry for tropical species,
+// ICAR databases, and species-specific studies on C:N ratios
+// for Indian urban trees. Values are best estimates.
+// ============================================================
+const TREES = [
   {
-    chip:"Stage 1 of 6", num:"01 — Collection", title:"The dry autumn leaf",
-    next:"Next: place in press →",
-    explanation:"The leaf has already fallen and dried naturally on the ground. Chlorophyll has broken down, revealing the amber, rust, and brown pigments underneath. The cell walls have dehydrated and become rigid and brittle — this is what makes a dry leaf crunch and curl when you pick it up. The challenge of compression is to flatten this curled, fragile structure without shattering it.",
-    insight:"A dry leaf has already lost most of its moisture — down to roughly 5–15% water content. The challenge now is not removing moisture, but controlling breakage during flattening.",
-    draw: drawStage1
+    id: 'tabebuia',
+    name: 'Tabebuia Rosea',
+    sci: 'Tabebuia rosea (Pink Poui)',
+    color: '#d46090',
+    leafFill: '#b83870', leafVein: '#e080b0',
+    desc: 'Pink Poui — a signature Bengaluru avenue tree. Deciduous before flowering. Medium-N, high-Ca leaf litter typical of Bignoniaceae.',
+    tags: [{l:'Deciduous',c:'#d46090'},{l:'Ornamental',c:'#666'},{l:'Avenue Tree',c:'#555'}],
+    // % of dry weight
+    el: { C:44.2, N:1.45, P:0.12, K:0.80, Ca:1.90, Mg:0.28, S:0.14 }
   },
   {
-    chip:"Stage 2 of 6", num:"02 — Placement", title:"Positioning in the press",
-    next:"Next: apply slow pressure →",
-    explanation:"The dry leaf is carefully laid between two sheets of plain paper — not blotting paper, since moisture absorption is no longer the goal. The curled edges must be gently coaxed flat by hand before the boards close. This is the most delicate step: a dry leaf has zero flexibility and will crack along its veins if forced too quickly.",
-    insight:"Professional tip: hold the leaf in slightly humid air, or place a damp cloth nearby for a few minutes first. Just enough ambient moisture can soften a very brittle leaf to uncurl it safely before pressing.",
-    draw: drawStage2
+    id: 'mahogany',
+    name: 'Mahogany',
+    sci: 'Swietenia mahagoni',
+    color: '#b06030',
+    leafFill: '#8a4020', leafVein: '#d08050',
+    desc: 'West Indian Mahogany — planted across Bengaluru as a street and shade tree. Leathery leaves are high-C, slow-decomposing litter.',
+    tags: [{l:'Semi-evergreen',c:'#b06030'},{l:'Timber',c:'#666'},{l:'Street Tree',c:'#555'}],
+    el: { C:46.8, N:1.10, P:0.09, K:0.55, Ca:1.40, Mg:0.22, S:0.11 }
   },
   {
-    chip:"Stage 3 of 6", num:"03 — Slow pressure", title:"Gradual compression begins",
-    next:"Next: stress fractures form →",
-    explanation:"Unlike pressing fresh leaves, dry leaf compression must be applied extremely gradually. The boards are tightened in small increments over hours, not minutes. The rigid, dehydrated cell walls need time to creep and yield under load. Too much pressure at once and the leaf shatters. The total pressure used is also much lighter than for fresh leaves.",
-    insight:"Compression rate is everything. Slow, incremental pressure allows brittle cellulose fibres to realign and bend rather than snap. Think of bending a dry cracker slowly versus snapping it.",
-    draw: drawStage3
+    id: 'raintree',
+    name: 'Rain Tree',
+    sci: 'Samanea saman',
+    color: '#3a9a48',
+    leafFill: '#2a7830', leafVein: '#60c060',
+    desc: 'Monkey Pod / Rain Tree — iconic spreading canopy of Cubbon Park & Lalbagh. A N-fixing legume; leaves are among the highest-N litter in Bengaluru.',
+    tags: [{l:'N-Fixer',c:'#50c878'},{l:'Legume',c:'#3a9a48'},{l:'Cubbon Park',c:'#555'}],
+    el: { C:42.5, N:2.80, P:0.18, K:1.20, Ca:1.60, Mg:0.35, S:0.20 }
   },
   {
-    chip:"Stage 4 of 6", num:"04 — Micro-fractures", title:"Controlled stress fractures",
-    next:"Next: the leaf lies flat →",
-    explanation:"As pressure mounts, tiny micro-fractures open along the leaf's natural fold lines and vein boundaries — the weakest points in its structure. This is actually desirable and expected. The fractures allow the rigid sections between veins to pivot and lie flat without catastrophic shattering. Think of it like controlled cracking of chocolate along its score lines.",
-    insight:"The venation pattern is a built-in map of where the leaf will fracture. Major veins become hinges, and the panels of leaf tissue between them flatten individually — a remarkably elegant mechanical structure.",
-    draw: drawStage4
+    id: 'gulmohar',
+    name: 'Gulmohar',
+    sci: 'Delonix regia',
+    color: '#e07020',
+    leafFill: '#c04810', leafVein: '#f09050',
+    desc: 'Flame of the Forest — Bengaluru\'s most photographed tree. Bipinnate leaves, high-N legume chemistry, moderate P.',
+    tags: [{l:'Legume',c:'#e07020'},{l:'Deciduous',c:'#666'},{l:'Iconic',c:'#555'}],
+    el: { C:43.0, N:2.50, P:0.16, K:1.05, Ca:1.30, Mg:0.30, S:0.18 }
   },
   {
-    chip:"Stage 5 of 6", num:"05 — Flattening", title:"The leaf lies flat",
-    next:"Next: see the finished result →",
-    explanation:"After sustained pressure — typically 24 to 72 hours for a dry leaf — the structure has fully yielded. The curled three-dimensional form is now a flat two-dimensional plane. The micro-fractures are present but the leaf holds together as a single piece. The pigment pattern, venation detail, and silhouette are completely intact.",
-    insight:"Leave the leaf under pressure for an extra 24 hours after it appears flat. Removing it too early allows the cellulose fibres to spring back slightly — the extra time 'sets' the new flat configuration permanently.",
-    draw: drawStage5
+    id: 'spathodea',
+    name: 'African Tulip',
+    sci: 'Spathodea campanulata',
+    color: '#d04818',
+    leafFill: '#a83010', leafVein: '#e87050',
+    desc: 'African Tulip Tree — large dark-green leaves, orange flowers common in Bengaluru parks. High-Ca litter, moderate nutrient release.',
+    tags: [{l:'Evergreen',c:'#d04818'},{l:'Ornamental',c:'#666'},{l:'High-Ca',c:'#e06060'}],
+    el: { C:41.8, N:1.80, P:0.13, K:0.90, Ca:2.20, Mg:0.32, S:0.15 }
   },
   {
-    chip:"Stage 6 of 6", num:"06 — Complete", title:"Preserved specimen",
-    next:null,
-    explanation:"The compression is complete. The once-curled, brittle autumn leaf is now a flat, stable specimen. Its amber and rust colours are preserved exactly as they were at the moment of collection. Mounted behind glass or stored in a herbarium sheet, it will hold this form indefinitely. The fracture lines become part of the aesthetic — evidence of the transformation the leaf underwent.",
-    insight:"Dry pressed leaves are more fragile than fresh-pressed leaves long-term. Store flat, away from UV light and humidity, and never roll or fold the finished specimen — the fracture lines will re-open.",
-    draw: drawStage6
-  }
+    id: 'bougainvillea',
+    name: 'Bougainvillea',
+    sci: 'Bougainvillea spectabilis',
+    color: '#c040b0',
+    leafFill: '#962888', leafVein: '#e070d0',
+    desc: 'Orange/Magenta Bougainvillea — prolific on Bengaluru walls and roundabouts. Papery bracts + leaves; balanced K content, good mulch base.',
+    tags: [{l:'Climber',c:'#c040b0'},{l:'Tropical',c:'#666'},{l:'High-K',c:'#c060d8'}],
+    el: { C:40.5, N:1.65, P:0.11, K:1.10, Ca:1.75, Mg:0.26, S:0.13 }
+  },
 ];
 
-let current = 0;
+const ELEMENTS = [
+  { key:'C',  label:'Carbon',     sym:'C',  color:'#e8a020' },
+  { key:'N',  label:'Nitrogen',   sym:'N',  color:'#50c878' },
+  { key:'P',  label:'Phosphorus', sym:'P',  color:'#60a0d8' },
+  { key:'K',  label:'Potassium',  sym:'K',  color:'#c060d8' },
+  { key:'Ca', label:'Calcium',    sym:'Ca', color:'#e06060' },
+  { key:'Mg', label:'Magnesium',  sym:'Mg', color:'#40c8b8' },
+  { key:'S',  label:'Sulfur',     sym:'S',  color:'#d4d060' },
+];
 
-function renderStage(i) {
-  const s = STAGES[i];
-  document.getElementById('stage-chip').textContent = s.chip;
-  document.getElementById('stage-number').textContent = s.num;
-  document.getElementById('stage-title').textContent = s.title;
-  document.getElementById('explanation-text').textContent = s.explanation;
-  document.getElementById('insight-text').textContent = s.insight;
-  const pb = document.getElementById('progress-bar');
-  pb.innerHTML = '';
-  for (let j=0;j<STAGES.length;j++){
-    const seg=document.createElement('div');
-    seg.className='prog-seg'+(j<i?' done':j===i?' active':'');
-    pb.appendChild(seg);
+// helpers
+function hex2rgba(h, a) {
+  const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function fmtMass(g) {
+  if (g === 0) return '—';
+  if (g >= 1000) return (g/1000).toFixed(2) + ' kg';
+  if (g >= 100)  return g.toFixed(1) + ' g';
+  return g.toFixed(2) + ' g';
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let selectedTree = null;
+let selectedWeightKg = 0.5;
+let batchCount = 0;
+let totalMassKg = 0;
+let accumulated = { C:0, N:0, P:0, K:0, Ca:0, Mg:0, S:0 };
+let viewMode = 'batch'; // 'batch' | 'total'
+
+// ============================================================
+// TREE CARDS
+// ============================================================
+const treeCardsEl = document.getElementById('tree-cards');
+TREES.forEach(tree => {
+  const card = document.createElement('div');
+  card.className = 'tree-card';
+  card.dataset.id = tree.id;
+  card.style.setProperty('--tree-color', tree.color);
+  card.innerHTML = `<div class="tree-name">${tree.name}</div><div class="tree-sci">${tree.sci.split('(')[0].trim()}</div><div class="tree-leaf-icon">🍃</div>`;
+  card.addEventListener('click', () => selectTree(tree.id));
+  treeCardsEl.appendChild(card);
+});
+
+function selectTree(id) {
+  selectedTree = TREES.find(t => t.id === id);
+  document.querySelectorAll('.tree-card').forEach(c => c.classList.toggle('selected', c.dataset.id === id));
+  updateLeafVisual();
+  updateTreeInfo();
+  updateNutTable();
+  document.getElementById('status-bar').textContent = `${selectedTree.name} selected — set kg & drag leaf ↑`;
+  document.getElementById('status-bar').classList.add('active');
+}
+
+// ============================================================
+// LEAF SVG
+// ============================================================
+function makeLeafSVG(tree) {
+  return `
+    <path d="M40 72 C8 58, 4 18, 40 6 C76 18, 72 58, 40 72Z" fill="${tree.leafFill}" stroke="${tree.leafVein}" stroke-width="0.8"/>
+    <path d="M40 6 L40 72 M40 36 C28 28,15 26,9 20 M40 36 C52 28,65 26,71 20 M40 52 C30 45,19 43,13 39 M40 52 C50 45,61 43,67 39"
+      stroke="${tree.leafVein}" stroke-width="1.2" fill="none" opacity="0.75"/>
+  `;
+}
+
+function updateLeafVisual() {
+  if (!selectedTree) return;
+  document.getElementById('leaf-svg-el').innerHTML = makeLeafSVG(selectedTree);
+  const hn = document.getElementById('drag-hint-name');
+  hn.textContent = selectedTree.name;
+  hn.style.color = selectedTree.color;
+}
+
+// ============================================================
+// TREE INFO
+// ============================================================
+function updateTreeInfo() {
+  if (!selectedTree) return;
+  const t = selectedTree;
+  const tags = t.tags.map(tg =>
+    `<span class="tree-tag" style="color:${tg.c};border-color:${tg.c};background:${hex2rgba(tg.c,0.1)}">${tg.l}</span>`
+  ).join('');
+  document.getElementById('tree-info-body').innerHTML = `
+    <div class="tree-info-name" style="color:${t.color}">${t.name}</div>
+    <div class="tree-info-sci">${t.sci}</div>
+    <div class="tree-info-desc">${t.desc}</div>
+    <div style="margin-top:7px">${tags}</div>
+  `;
+}
+
+// ============================================================
+// NUTRIENT TABLE
+// ============================================================
+function setView(v) {
+  viewMode = v;
+  document.getElementById('vt-batch').classList.toggle('active', v === 'batch');
+  document.getElementById('vt-total').classList.toggle('active', v === 'total');
+  updateNutTable();
+}
+
+function updateNutTable() {
+  const tbody = document.getElementById('nut-tbody');
+  tbody.innerHTML = '';
+  const basisTag = document.getElementById('basis-tag');
+
+  // Update header basis tag
+  if (!selectedTree) {
+    basisTag.textContent = 'no tree';
+    ELEMENTS.forEach(el => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><div class="nut-elem-cell">
+          <div class="nut-dot" style="background:${el.color}"></div>
+          <div><div class="nut-name">${el.label}</div><div class="nut-sym">${el.sym}</div></div>
+        </div></td>
+        <td><div class="nut-bar-bg"><div class="nut-bar-fill" style="width:0%;background:${el.color}"></div></div></td>
+        <td class="nut-pct-cell">—</td>
+        <td class="nut-g-wrap"><span class="nut-g-val" style="color:${el.color}">—</span><span class="nut-g-unit">g</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+    return;
   }
-  const dots=document.getElementById('stage-dots');
-  dots.innerHTML='';
-  for(let j=0;j<STAGES.length;j++){
-    const d=document.createElement('div');
-    d.className='dot'+(j<i?' done':j===i?' active':'');
-    dots.appendChild(d);
+
+  const tree = selectedTree;
+  const kgIn = selectedWeightKg;
+  const gIn  = kgIn * 1000;
+  const isTotal = viewMode === 'total' && batchCount > 0;
+
+  if (isTotal) {
+    basisTag.textContent = `${totalMassKg.toFixed(1)} kg total`;
+  } else {
+    basisTag.textContent = `${kgIn.toFixed(1)} kg batch`;
   }
-  document.getElementById('btn-prev').disabled=i===0;
-  const btnNext=document.getElementById('btn-next');
-  if(s.next){btnNext.textContent=s.next;btnNext.className='btn btn-primary';btnNext.disabled=false;}
-  else{btnNext.textContent='✦ Complete — beautifully pressed';btnNext.className='btn btn-complete';btnNext.disabled=true;}
-  const svg=document.getElementById('sim-svg');
-  svg.innerHTML='';
-  s.draw(svg);
-}
 
-function nextStage(){if(current<STAGES.length-1){current++;renderStage(current);}}
-function prevStage(){if(current>0){current--;renderStage(current);}}
+  const maxPct = Math.max(...ELEMENTS.map(el => tree.el[el.key]));
 
-function mk(tag,attrs,parent){
-  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
-  for(const[k,v]of Object.entries(attrs||{}))el.setAttribute(k,v);
-  if(parent)parent.appendChild(el);
-  return el;
-}
+  ELEMENTS.forEach(el => {
+    const pct  = tree.el[el.key];
+    const barW = Math.round((pct / maxPct) * 100);
 
-function leafD(cx,cy,sx,sy){
-  const s=sx||1,t=sy||sx||1;
-  return[`M${cx},${cy+56*t}`,
-    `C${cx-16*s},${cy+42*t} ${cx-46*s},${cy+26*t} ${cx-65*s},${cy+6*t}`,
-    `C${cx-80*s},${cy-10*t} ${cx-55*s},${cy-24*t} ${cx-36*s},${cy-14*t}`,
-    `C${cx-50*s},${cy-40*t} ${cx-30*s},${cy-60*t} ${cx-16*s},${cy-64*t}`,
-    `C${cx-26*s},${cy-84*t} ${cx-7*s},${cy-94*t} ${cx},${cy-98*t}`,
-    `C${cx+7*s},${cy-94*t} ${cx+26*s},${cy-84*t} ${cx+16*s},${cy-64*t}`,
-    `C${cx+30*s},${cy-60*t} ${cx+50*s},${cy-40*t} ${cx+36*s},${cy-14*t}`,
-    `C${cx+55*s},${cy-24*t} ${cx+80*s},${cy-10*t} ${cx+65*s},${cy+6*t}`,
-    `C${cx+46*s},${cy+26*t} ${cx+16*s},${cy+42*t} ${cx},${cy+56*t}Z`].join(' ');
-}
-
-function curledD(cx,cy){
-  return[`M${cx},${cy+56}`,
-    `C${cx-14},${cy+38} ${cx-42},${cy+18} ${cx-60},${cy-4}`,
-    `C${cx-74},${cy-18} ${cx-48},${cy-28} ${cx-28},${cy-16}`,
-    `C${cx-44},${cy-44} ${cx-22},${cy-66} ${cx-8},${cy-70}`,
-    `C${cx-16},${cy-90} ${cx-4},${cy-100} ${cx+2},${cy-102}`,
-    `C${cx+10},${cy-96} ${cx+30},${cy-86} ${cx+22},${cy-62}`,
-    `C${cx+38},${cy-58} ${cx+58},${cy-36} ${cx+40},${cy-10}`,
-    `C${cx+62},${cy-20} ${cx+84},${cy-6} ${cx+68},${cy+10}`,
-    `C${cx+48},${cy+30} ${cx+18},${cy+44} ${cx},${cy+56}Z`].join(' ');
-}
-
-function drawVeins(p,cx,cy,sx,sy,col,op){
-  const s=sx||1,t=sy||sx||1;
-  [[0,52,0,-90],[0,16,-36,-34],[0,16,36,-34],[0,-14,-52,-8],[0,-14,52,-8],[0,16,-18,-60],[0,16,18,-60]]
-  .forEach(([x1,y1,x2,y2])=>{
-    mk('line',{x1:cx+x1*s,y1:cy+y1*t,x2:cx+x2*s,y2:cy+y2*t,
-      stroke:col||BROWN,'stroke-width':'0.9',opacity:op||'0.4','stroke-linecap':'round'},p);
-  });
-}
-
-// Stage 1 — Dry curled leaf
-function drawStage1(svg){
-  const defs=mk('defs',{},svg);
-  const rg=mk('radialGradient',{id:'ag1',cx:'50%',cy:'50%',r:'50%'},defs);
-  mk('stop',{offset:'0%','stop-color':'#f0d4a0','stop-opacity':'0.5'},rg);
-  mk('stop',{offset:'100%','stop-color':'#ede0cc','stop-opacity':'0'},rg);
-  mk('ellipse',{cx:340,cy:150,rx:220,ry:120,fill:'url(#ag1)'},svg);
-  // ground debris
-  [[205,243,11,5,BROWN,'-22'],[428,249,9,4,RUST,'-8'],[272,254,7,3,TAN,'7'],[382,245,8,4,AMBER2,'16']].forEach(([x,y,rx,ry,f,rot])=>{
-    mk('ellipse',{cx:x,cy:y,rx,ry,fill:f,opacity:'0.28',transform:`rotate(${rot} ${x} ${y})`},svg);
-  });
-  mk('ellipse',{cx:342,cy:257,rx:82,ry:9,fill:'#6b3a10',opacity:'0.09'},svg);
-
-  const g=mk('g',{style:'animation:fallIn 1s cubic-bezier(0.22,1,0.36,1) both, driftLeaf 5s ease-in-out 1.2s infinite; transform-origin:340px 155px'},svg);
-  // shadow/depth layer offset
-  mk('path',{d:curledD(344,158),fill:'#8a5218',opacity:'0.14'},g);
-  // main body
-  mk('path',{d:curledD(340,155),fill:AMBER,stroke:BROWN,'stroke-width':'1.0'},g);
-  // rust colour patches
-  mk('path',{d:`M338 104 Q326 98 318 107 Q326 117 338 112Z`,fill:RUST,opacity:'0.32'},g);
-  mk('path',{d:`M342 140 Q356 133 362 143 Q355 152 342 148Z`,fill:BROWN,opacity:'0.22'},g);
-  // dry sheen highlight
-  mk('path',{d:`M318 100 Q325 90 334 86`,fill:'none',stroke:'#f0c878','stroke-width':'1.8','stroke-linecap':'round',opacity:'0.42'},g);
-  drawVeins(g,340,155,1,1,BROWN,'0.45');
-  mk('path',{d:'M340 213 Q337 230 334 240',stroke:BROWN,'stroke-width':'1.8','stroke-linecap':'round',fill:'none'},g);
-  // curl indicator
-  mk('path',{d:'M404 126 Q418 118 414 104',fill:'none',stroke:'#e6a855','stroke-width':'1','stroke-dasharray':'3 2'},g);
-  mk('text',{x:424,y:120,fill:AMBER2,'font-size':'10','font-family':'DM Mono, monospace'},g).textContent='↑ curled edge';
-
-  // labels
-  [[478,125,'Already dehydrated'],[478,145,'Brittle cell walls'],[478,165,'Curled — 3D shape'],[478,185,'5–15% moisture left']].forEach(([x,y,t])=>{
-    mk('line',{x1:416,y1:y,x2:x-7,y2:y,stroke:TAN,'stroke-width':'0.7','stroke-dasharray':'3 2'},svg);
-    mk('circle',{cx:416,cy:y,r:2,fill:AMBER2},svg);
-    mk('text',{x,y:y+4,fill:'#3d3528','font-size':'11','font-family':'DM Mono, monospace'},svg).textContent=t;
-  });
-}
-
-// Stage 2 — Placement
-function drawStage2(svg){
-  const CX=340,bW=400,bX=CX-bW/2;
-  const layers=[
-    {y:55,h:20,fill:'#8a8880',stroke:'#6f6e6b',label:'Top board (rigid)',side:'r',rx:4},
-    {y:75,h:12,fill:'#f5f0e8',stroke:'#c8bfaa',label:'Plain paper',side:'r',rx:2,paper:true},
-    {y:87,h:28,fill:'transparent',label:'Dry leaf — being coaxed flat',side:'l',isLeaf:true},
-    {y:115,h:12,fill:'#f5f0e8',stroke:'#c8bfaa',label:'Plain paper',side:'r',rx:2,paper:true},
-    {y:127,h:20,fill:'#6f6e6b',stroke:'#505050',label:'Bottom board (rigid)',side:'r',rx:4},
-  ];
-  layers.forEach((l,i)=>{
-    const delay=i*0.1;
-    if(l.isLeaf){
-      const g=mk('g',{style:`animation:slideDown 0.6s ease ${delay}s both;opacity:0`},svg);
-      mk('path',{d:leafD(343,103,0.88,0.22),fill:'#8a5218',opacity:'0.11'},g);
-      mk('path',{d:leafD(340,101,0.88,0.20),fill:AMBER,stroke:BROWN,'stroke-width':'0.8'},g);
-      mk('path',{d:`M328 68 Q316 62 308 70 Q315 79 328 75Z`,fill:RUST,opacity:'0.28'},g);
-      drawVeins(g,340,101,0.88,0.18,BROWN,'0.4');
+    let massVal, massUnit;
+    if (isTotal) {
+      massVal  = accumulated[el.key];
+      massUnit = 'cumulative';
     } else {
-      const g=mk('g',{style:`animation:slideDown 0.5s ease ${delay}s both;opacity:0`},svg);
-      mk('rect',{x:bX,y:l.y,width:bW,height:l.h,rx:l.rx||2,fill:l.fill,stroke:l.stroke||'none','stroke-width':'0.5'},g);
-      if(l.paper){for(let px=bX+14;px<bX+bW-10;px+=20){mk('line',{x1:px,y1:l.y+2,x2:px,y2:l.y+l.h-2,stroke:'#ddd5c0','stroke-width':'0.4'},g);}}
+      massVal  = (pct / 100) * gIn;
+      massUnit = 'per batch';
     }
-    const lx=l.side==='r'?bX+bW+14:bX-14;
-    const anchor=l.side==='r'?'start':'end';
-    const edgeX=l.side==='r'?bX+bW:bX;
-    const ly=l.y+(l.h||20)/2;
-    mk('line',{x1:edgeX,y1:ly,x2:l.side==='r'?lx-2:lx+2,y2:ly,stroke:TAN,'stroke-width':'0.6','stroke-dasharray':'3 2'},svg);
-    mk('text',{x:lx+(l.side==='r'?2:-2),y:ly+4,fill:'#3d3528','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':anchor},svg).textContent=l.label;
-  });
-  mk('rect',{x:bX,y:168,width:bW,height:30,rx:6,fill:'#fff3e8',stroke:'#c97828','stroke-width':'0.8'},svg);
-  mk('text',{x:CX,y:182,fill:'#6b3a10','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
-    .textContent='⚠  Coax curl flat gently by hand before closing the boards';
-  mk('text',{x:CX,y:196,fill:AMBER2,'font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
-    .textContent='Forcing a curled dry leaf flat in one move will crack it';
-}
 
-// Stage 3 — Slow pressure
-function drawStage3(svg){
-  const CX=340,bW=390,bX=CX-bW/2;
-  const topG=mk('g',{style:'animation:pressPlate 1s cubic-bezier(0.22,1,0.36,1) both'},svg);
-  mk('rect',{x:bX,y:48,width:bW,height:20,rx:4,fill:'#8a8880',stroke:'#6f6e6b','stroke-width':'0.5'},topG);
-  [bX+20,CX,bX+bW-20].forEach(sx=>{
-    mk('circle',{cx:sx,cy:58,r:7,fill:'#5f5e5a',stroke:'#444','stroke-width':'0.5'},topG);
-    mk('line',{x1:sx-4,y1:58,x2:sx+4,y2:58,stroke:'#333','stroke-width':'1.2'},topG);
-    mk('line',{x1:sx,y1:54,x2:sx,y2:62,stroke:'#333','stroke-width':'1.2'},topG);
-  });
-  mk('rect',{x:bX,y:68,width:bW,height:12,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
-  // leaf — still slightly uneven
-  const lG=mk('g',{},svg);
-  mk('path',{d:leafD(342,87,0.87,0.18),fill:'#8a5218',opacity:'0.12'},lG);
-  mk('path',{d:leafD(340,85,0.87,0.16),fill:AMBER,stroke:BROWN,'stroke-width':'0.7'},lG);
-  mk('path',{d:`M327 61 Q315 55 307 63 Q314 72 327 67Z`,fill:RUST,opacity:'0.28'},lG);
-  drawVeins(lG,340,85,0.87,0.14,BROWN,'0.42');
-  mk('rect',{x:bX,y:100,width:bW,height:12,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
-  mk('rect',{x:bX,y:112,width:bW,height:20,rx:4,fill:'#6f6e6b',stroke:'#555','stroke-width':'0.5'},svg);
-  // light pressure arrows
-  [[CX-120,36,48],[CX,36,48],[CX+120,36,48]].forEach(([ax,ay1,ay2])=>{
-    mk('line',{x1:ax,y1:ay1,x2:ax,y2:ay2,stroke:AMBER2,'stroke-width':'2','stroke-linecap':'round',fill:'none'},svg);
-    mk('polygon',{points:`${ax-4},${ay2-7} ${ax+4},${ay2-7} ${ax},${ay2}`,fill:AMBER2},svg);
-  });
-  // pressure gauge — low
-  const pgx=bX-55;
-  mk('rect',{x:pgx-22,y:62,width:44,height:60,rx:6,fill:'#faf5ec',stroke:TAN,'stroke-width':'0.7'},svg);
-  mk('text',{x:pgx,y:80,fill:'#3d3528','font-size':'11','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='LOW';
-  mk('text',{x:pgx,y:93,fill:AMBER2,'font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='2–3 kg';
-  mk('rect',{x:pgx-12,y:100,width:24,height:10,rx:2,fill:'#ede0cc'},svg);
-  mk('rect',{x:pgx-12,y:100,width:7,height:10,rx:2,fill:AMBER2},svg);
-  mk('text',{x:pgx,y:122,fill:AMBER2,'font-size':'8.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='GENTLE';
-  // clock
-  mk('circle',{cx:bX+bW+50,cy:88,r:24,fill:'#faf5ec',stroke:TAN,'stroke-width':'1'},svg);
-  mk('line',{x1:bX+bW+50,y1:88,x2:bX+bW+50,y2:68,stroke:'#6b3a10','stroke-width':'2','stroke-linecap':'round'},svg);
-  mk('line',{x1:bX+bW+50,y1:88,x2:bX+bW+63,y2:93,stroke:'#6b3a10','stroke-width':'1.5','stroke-linecap':'round'},svg);
-  mk('text',{x:bX+bW+50,y:124,fill:AMBER2,'font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='hours';
-  mk('text',{x:CX,y:156,fill:'#7a6e5e','font-size':'11','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
-    .textContent='Tighten in small increments over several hours — never all at once';
-}
-
-// Stage 4 — Micro-fractures
-function drawStage4(svg){
-  const CX=340,bW=390,bX=CX-bW/2;
-  mk('rect',{x:bX,y:48,width:bW,height:18,rx:4,fill:'#8a8880',stroke:'#6f6e6b','stroke-width':'0.5'},svg);
-  mk('rect',{x:bX,y:66,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
-  const lG=mk('g',{},svg);
-  mk('path',{d:leafD(340,83,0.88,0.13),fill:AMBER,stroke:BROWN,'stroke-width':'0.6'},lG);
-  mk('path',{d:`M325 59 Q313 53 306 61 Q312 70 325 66Z`,fill:RUST,opacity:'0.28'},lG);
-  drawVeins(lG,340,83,0.88,0.11,BROWN,'0.45');
-  // fracture cracks
-  [`M300 75 Q305 82 298 89`,`M376 77 Q382 84 376 93`,`M340 57 Q336 64 338 71`,
-   `M319 89 Q314 96 317 103`,`M362 87 Q367 94 362 101`].forEach((d,j)=>{
-    const cg=mk('g',{style:`animation:crackPulse 1.4s ease-in-out ${j*0.28}s infinite`},lG);
-    mk('path',{d,fill:'none',stroke:'#5a2a08','stroke-width':'1.1','stroke-linecap':'round',opacity:'0.8'},cg);
-  });
-  // dust particles
-  [[296,76],[378,80],[340,59],[318,91],[365,89]].forEach(([dx,dy],j)=>{
-    const dg=mk('g',{style:`animation:dustFloat 2s ease-out ${j*0.4}s infinite`},svg);
-    mk('circle',{cx:dx,cy:dy-4,r:1.5,fill:BROWN,opacity:'0.5'},dg);
-  });
-  mk('rect',{x:bX,y:100,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
-  mk('rect',{x:bX,y:111,width:bW,height:18,rx:4,fill:'#6f6e6b',stroke:'#555','stroke-width':'0.5'},svg);
-  // fracture diagram inset
-  const fX=78,fY=148;
-  mk('rect',{x:fX-10,y:fY-10,width:210,height:128,rx:8,fill:'#fff8ee',stroke:TAN,'stroke-width':'0.7'},svg);
-  mk('text',{x:fX+95,y:fY+8,fill:'#6b3a10','font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='Fracture map';
-  const fp=mk('g',{transform:`translate(${fX+10},${fY+18})`},svg);
-  mk('rect',{x:0,y:0,width:170,height:84,rx:4,fill:'#f5e2c0'},fp);
-  [[85,0,85,84],[0,42,170,42],[42,0,62,84],[128,0,108,84],[0,21,85,42],[85,42,170,63]].forEach(([x1,y1,x2,y2])=>{
-    mk('line',{x1,y1,x2,y2,stroke:BROWN,'stroke-width':'0.7',opacity:'0.38'},fp);
-  });
-  [[42,37,50,45],[118,38,126,46],[85,13,93,21],[60,66,68,74]].forEach(([x1,y1,x2,y2],j)=>{
-    const cg=mk('g',{style:`animation:crackPulse 1.6s ease-in-out ${j*0.35}s infinite`},fp);
-    mk('path',{d:`M${x1},${y1} L${x2},${y2}`,stroke:'#5a2a08','stroke-width':'1.6','stroke-linecap':'round',fill:'none'},cg);
-    mk('path',{d:`M${x2},${y1} L${x1},${y2}`,stroke:'#5a2a08','stroke-width':'1.6','stroke-linecap':'round',fill:'none'},cg);
-  });
-  mk('text',{x:85,y:100,fill:'#7a6e5e','font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},fp)
-    .textContent='× = fracture points along veins';
-  // right labels
-  [[556,165,'Veins act as'],[556,179,'natural hinges'],[556,195,'Panels flatten'],[556,209,'between them']].forEach(([x,y,t])=>{
-    mk('text',{x,y,fill:'#7a6e5e','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent=t;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="nut-elem-cell">
+        <div class="nut-dot" style="background:${el.color}"></div>
+        <div><div class="nut-name">${el.label}</div><div class="nut-sym">${el.sym}</div></div>
+      </div></td>
+      <td><div class="nut-bar-bg"><div class="nut-bar-fill" style="width:${barW}%;background:${el.color}"></div></div></td>
+      <td class="nut-pct-cell" style="color:${el.color}">${pct.toFixed(2)}%</td>
+      <td class="nut-g-wrap">
+        <span class="nut-g-val" style="color:${el.color}">${fmtMass(massVal)}</span>
+        <span class="nut-g-unit">${massUnit}</span>
+      </td>
+    `;
+    tbody.appendChild(tr);
   });
 }
 
-// Stage 5 — Flat
-function drawStage5(svg){
-  const CX=340,bW=380,bX=CX-bW/2;
-  mk('rect',{x:bX,y:48,width:bW,height:18,rx:4,fill:'#8a8880',stroke:'#6f6e6b','stroke-width':'0.5'},svg);
-  mk('rect',{x:bX,y:66,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
-  const lG=mk('g',{style:'animation:crumbleSettle 1s ease both'},svg);
-  mk('path',{d:leafD(340,80,0.88,0.09),fill:AMBER,stroke:BROWN,'stroke-width':'0.6'},lG);
-  mk('path',{d:`M322 65 Q312 60 306 67 Q311 74 322 71Z`,fill:RUST,opacity:'0.3'},lG);
-  mk('path',{d:`M357 78 Q367 74 373 81 Q366 88 357 85Z`,fill:RUST,opacity:'0.22'},lG);
-  drawVeins(lG,340,80,0.88,0.07,BROWN,'0.5');
-  // fracture lines — still visible, aesthetic now
-  [`M302 75 Q306 79 301 84`,`M375 76 Q380 80 374 85`,`M340 58 Q337 62 338 66`].forEach(d=>{
-    mk('path',{d,fill:'none',stroke:'#5a2a08','stroke-width':'0.8','stroke-linecap':'round',opacity:'0.45'},lG);
-  });
-  mk('rect',{x:bX,y:89,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
-  mk('rect',{x:bX,y:100,width:bW,height:18,rx:4,fill:'#6f6e6b',stroke:'#555','stroke-width':'0.5'},svg);
-  // success callout
-  mk('rect',{x:bX,y:136,width:bW,height:30,rx:6,fill:'#edf7ed',stroke:'#4a8a4a','stroke-width':'0.7'},svg);
-  mk('text',{x:CX,y:150,fill:'#2a5a2a','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
-    .textContent='✓ Fully flat after 24–72 hours of sustained pressure';
-  mk('text',{x:CX,y:163,fill:'#3a7a3a','font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
-    .textContent='Cellulose fibres have permanently realigned into 2D plane';
-  // side profile
-  mk('text',{x:200,y:196,fill:'#7a6e5e','font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='Side profile';
-  mk('rect',{x:140,y:202,width:120,height:3,rx:1,fill:AMBER,stroke:BROWN,'stroke-width':'0.4'},svg);
-  mk('text',{x:200,y:220,fill:AMBER2,'font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='≈ 0.3mm thick';
-  // set tip
-  [[500,196,'Leave extra 24h after'],[500,210,'it looks flat — cellulose'],[500,224,'needs time to "set"']].forEach(([x,y,t])=>{
-    mk('text',{x,y,fill:'#7a6e5e','font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent=t;
-  });
+// ============================================================
+// KG SLIDER
+// ============================================================
+const kgSlider   = document.getElementById('kg-slider');
+const kgNumEl    = document.getElementById('kg-num');
+const kgCategory = document.getElementById('kg-category');
+const batchDisp  = document.getElementById('batch-disp');
+
+function sliderToKg(v) { return parseFloat((v * 0.5).toFixed(1)); }
+
+function updateSliderUI() {
+  const v  = parseInt(kgSlider.value);
+  const kg = sliderToKg(v);
+  const disp = kg % 1 === 0 ? kg.toFixed(0) : kg.toFixed(1);
+  kgNumEl.textContent = disp;
+  batchDisp.textContent = disp;
+  const pct = ((v - 1) / 39) * 100;
+  kgSlider.style.setProperty('--fill', pct + '%');
+  let cat, col;
+  if (kg <= 2)       { cat='LIGHT';  col='var(--nitrogen)'; }
+  else if (kg <= 6)  { cat='MEDIUM'; col='var(--accent)'; }
+  else if (kg <= 12) { cat='HEAVY';  col='var(--carbon)'; }
+  else               { cat='BULK';   col='var(--red)'; }
+  kgCategory.textContent = cat;
+  kgCategory.style.color = col;
+  kgNumEl.style.color = col;
+  selectedWeightKg = kg;
+  updateNutTable();
 }
 
-// Stage 6 — Finished
-function drawStage6(svg){
-  const defs=mk('defs',{},svg);
-  const rg=mk('radialGradient',{id:'sg6',cx:'50%',cy:'50%',r:'50%'},defs);
-  mk('stop',{offset:'0%','stop-color':'#f0d4a0','stop-opacity':'0.7'},rg);
-  mk('stop',{offset:'100%','stop-color':'#ede0cc','stop-opacity':'0'},rg);
-  mk('ellipse',{cx:340,cy:148,rx:170,ry:100,fill:'url(#sg6)'},svg);
-  // mounting paper background
-  mk('rect',{x:220,y:58,width:240,height:192,rx:4,fill:'#faf8f3',stroke:'#d4c8a8','stroke-width':'0.7'},svg);
+kgSlider.addEventListener('input', updateSliderUI);
+updateSliderUI();
 
-  const g=mk('g',{style:'animation:finalReveal 1.4s cubic-bezier(0.22,1,0.36,1) both; transform-origin:340px 150px'},svg);
-  mk('path',{d:leafD(342,151,0.88,0.08),fill:'#8a5218',opacity:'0.11'},g);
-  mk('path',{d:leafD(340,149,0.88,0.08),fill:AMBER,stroke:BROWN,'stroke-width':'0.5'},g);
-  // colour variation patches
-  mk('path',{d:`M322 122 Q311 117 304 124 Q310 131 322 128Z`,fill:RUST,opacity:'0.34'},g);
-  mk('path',{d:`M357 137 Q367 133 373 140 Q366 148 357 145Z`,fill:RUST,opacity:'0.27'},g);
-  mk('path',{d:`M340 157 Q352 152 358 160 Q350 168 340 165Z`,fill:BROWN,opacity:'0.2'},g);
-  drawVeins(g,340,149,0.88,0.07,BROWN,'0.55');
-  mk('path',{d:'M340 195 Q338 205 336 212',stroke:BROWN,'stroke-width':'1.5','stroke-linecap':'round',fill:'none'},g);
-  // aesthetic fracture lines
-  [`M302 141 Q306 145 300 150`,`M374 142 Q379 146 373 151`,`M340 123 Q337 127 338 131`].forEach(d=>{
-    mk('path',{d,fill:'none',stroke:'#5a2a08','stroke-width':'0.7','stroke-linecap':'round',opacity:'0.42'},g);
-  });
+// ============================================================
+// DRAG & DROP
+// ============================================================
+const dropZone  = document.getElementById('drop-zone');
+const ghost     = document.getElementById('drag-ghost');
+const ghostSvg  = document.getElementById('ghost-svg');
+const statusBar = document.getElementById('status-bar');
+let isDragging  = false;
 
-  // sparkles
-  [[228,112],[452,112],[224,192],[454,190],[340,80]].forEach(([sx,sy],j)=>{
-    const sg=mk('g',{style:`animation:sparkle 2.2s ease-in-out ${j*0.44}s infinite`},svg);
-    mk('path',{d:`M${sx},${sy-5} L${sx},${sy+5} M${sx-5},${sy} L${sx+5},${sy}`,
-      stroke:AMBER2,'stroke-width':'1.1','stroke-linecap':'round'},sg);
-  });
-
-  // callouts
-  [[128,126,'fracture lines','part of the aesthetic'],[128,168,'amber pigment','permanently locked'],
-   [550,126,'venation detail','fully visible'],[550,168,'store flat','away from UV']].forEach(([fx,fy,v,u])=>{
-    const anchor=fx<340?'end':'start';
-    mk('text',{x:fx,y:fy-1,fill:AMBER2,'font-size':'11.5','font-family':'DM Mono, monospace','font-weight':'500','text-anchor':anchor},svg).textContent=v;
-    mk('text',{x:fx,y:fy+13,fill:'#7a6e5e','font-size':'9','font-family':'DM Mono, monospace','text-anchor':anchor},svg).textContent=u;
-  });
-
-  mk('text',{x:340,y:268,fill:AMBER2,'font-size':'11.5','font-family':'DM Mono, monospace',
-    'text-anchor':'middle','font-style':'italic'},svg)
-    .textContent='One brittle autumn moment — preserved forever.';
+function startDrag(e) {
+  if (!selectedTree) {
+    statusBar.textContent = '⚠ Select a tree species first!';
+    statusBar.classList.add('active');
+    return;
+  }
+  isDragging = true;
+  ghostSvg.innerHTML = makeLeafSVG(selectedTree);
+  ghost.style.display = 'block';
+  const src = e.touches ? e.touches[0] : e;
+  moveGhost(src.clientX, src.clientY);
+  document.getElementById('leaf-drag').classList.add('dragging');
+  statusBar.textContent = 'Drop into the hopper opening ↑';
+  statusBar.classList.add('active');
+}
+function moveGhost(x, y) { ghost.style.left=x+'px'; ghost.style.top=y+'px'; }
+function endDrag(x, y) {
+  if (!isDragging) return;
+  ghost.style.display = 'none';
+  document.getElementById('leaf-drag').classList.remove('dragging');
+  const dz = dropZone.getBoundingClientRect();
+  if (x>=dz.left && x<=dz.right && y>=dz.top && y<=dz.bottom) {
+    shredLeaf();
+  } else {
+    statusBar.textContent = 'Missed! Aim for the hopper opening';
+    statusBar.classList.remove('active');
+    setTimeout(() => { statusBar.textContent = 'Try again — drag leaf to hopper ↑'; }, 1600);
+  }
+  isDragging = false;
 }
 
-renderStage(0);
+document.getElementById('leaf-drag').addEventListener('mousedown', e => { e.preventDefault(); startDrag(e); });
+document.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  moveGhost(e.clientX, e.clientY);
+  const dz = dropZone.getBoundingClientRect();
+  dropZone.classList.toggle('active', e.clientX>=dz.left&&e.clientX<=dz.right&&e.clientY>=dz.top&&e.clientY<=dz.bottom);
+});
+document.addEventListener('mouseup', e => { endDrag(e.clientX,e.clientY); dropZone.classList.remove('active'); });
+
+document.getElementById('leaf-drag').addEventListener('touchstart', e => { e.preventDefault(); startDrag(e); }, {passive:false});
+document.addEventListener('touchmove', e => {
+  if (!isDragging) return; e.preventDefault();
+  const t=e.touches[0]; moveGhost(t.clientX,t.clientY);
+  const dz=dropZone.getBoundingClientRect();
+  dropZone.classList.toggle('active', t.clientX>=dz.left&&t.clientX<=dz.right&&t.clientY>=dz.top&&t.clientY<=dz.bottom);
+}, {passive:false});
+document.addEventListener('touchend', e => { const t=e.changedTouches[0]; endDrag(t.clientX,t.clientY); dropZone.classList.remove('active'); });
+
+// ============================================================
+// SHREDDING
+// ============================================================
+function shredLeaf() {
+  if (!selectedTree) return;
+  const tree = selectedTree;
+  const kgIn = selectedWeightKg;
+  const gIn  = kgIn * 1000;
+
+  // Blades
+  document.querySelectorAll('.blade-tooth').forEach(b => b.classList.add('spinning'));
+  setTimeout(() => document.querySelectorAll('.blade-tooth').forEach(b => b.classList.remove('spinning')), 900);
+
+  // Flash
+  const flash = document.getElementById('shred-flash');
+  flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+
+  // Stream
+  const stream = document.getElementById('chute-stream');
+  stream.style.opacity = '1';
+  setTimeout(() => { stream.style.opacity = '0'; }, 700);
+
+  // Particles
+  spawnParticles(tree);
+
+  // Mulch
+  const bits = Math.max(3, Math.round(kgIn * 3.5));
+  setTimeout(() => addMulchBits(tree, bits), 380);
+
+  // Data
+  batchCount++;
+  totalMassKg = parseFloat((totalMassKg + kgIn).toFixed(2));
+  ELEMENTS.forEach(el => {
+    accumulated[el.key] += parseFloat(((tree.el[el.key] / 100) * gIn).toFixed(4));
+  });
+
+  document.getElementById('leaf-count').textContent = batchCount;
+  document.getElementById('total-mass-disp').textContent = totalMassKg.toFixed(1);
+  updateNutTable();
+
+  statusBar.textContent = `✓ ${kgIn} kg of ${tree.name} shredded!`;
+  statusBar.classList.add('active');
+  setTimeout(() => {
+    statusBar.textContent = `${batchCount} batch${batchCount>1?'es':''} processed — ${totalMassKg.toFixed(1)} kg total`;
+  }, 1200);
+}
+
+function spawnParticles(tree) {
+  const colors = [tree.leafFill, tree.leafVein, tree.color, '#8B6914', '#b09030'];
+  const dz = dropZone.getBoundingClientRect();
+  for (let i=0; i<16; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    const w=4+Math.random()*9, h=3+Math.random()*6;
+    el.style.cssText = `width:${w}px;height:${h}px;background:${colors[Math.floor(Math.random()*colors.length)]};left:${dz.left+dz.width/2+(Math.random()-.5)*70}px;top:${dz.top+20}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-delay:${Math.random()*.2}s;animation-duration:${.5+Math.random()*.4}s;`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+}
+
+function addMulchBits(tree, count) {
+  const pile = document.getElementById('mulch-pile');
+  const colors = [tree.leafFill, tree.color, '#8B6914', '#c4a040', '#604020'];
+  for (let i=0; i<count; i++) {
+    const bit = document.createElement('div');
+    bit.className = 'mulch-bit';
+    const w=6+Math.random()*14, h=3+Math.random()*6, r=(Math.random()-.5)*40;
+    bit.style.cssText = `width:${w}px;height:${h}px;background:${colors[Math.floor(Math.random()*colors.length)]};--r:${r}deg;animation-delay:${i*.04}s;border-radius:${Math.random()>.4?'3px':'50% 20%'};`;
+    pile.appendChild(bit);
+  }
+  while (pile.children.length > 160) pile.removeChild(pile.firstChild);
+}
+
+// ============================================================
+// RESET
+// ============================================================
+document.getElementById('reset-btn').addEventListener('click', () => {
+  batchCount = 0; totalMassKg = 0;
+  ELEMENTS.forEach(el => { accumulated[el.key] = 0; });
+  document.getElementById('leaf-count').textContent = '0';
+  document.getElementById('total-mass-disp').textContent = '0';
+  document.getElementById('mulch-pile').innerHTML = '';
+  updateNutTable();
+  statusBar.textContent = 'Select a tree, set weight, then drag leaf →';
+  statusBar.classList.remove('active');
+});
+
+// init
+updateNutTable();
 </script>
 </body>
 </html>
