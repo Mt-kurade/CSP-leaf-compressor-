@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dry Leaf Compressor — Interactive Simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --amber-deep:   #6b3a10;
+    --amber-mid:    #a05a1a;
+    --amber-warm:   #c97828;
+    --amber-soft:   #e6a855;
+    --amber-pale:   #f5e2c0;
+    --rust:         #a83a1a;
+    --rust-pale:    #f5dbd0;
+    --cream:        #f7f1e8;
+    --cream-dark:   #ecddc8;
+    --paper:        #faf5ec;
+    --ink:          #1e1a14;
+    --ink-soft:     #3d3528;
+    --ink-muted:    #7a6e5e;
+  }
+
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 4rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 700px 400px at 5% 15%, rgba(180,100,30,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 600px at 92% 85%, rgba(168,58,26,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .corner-decor {
+    position: fixed; top: 0; left: 0;
+    width: 200px; height: 200px;
+    opacity: 0.10; pointer-events: none; z-index: 0;
+  }
+  .corner-decor.br {
+    top: auto; left: auto; bottom: 0; right: 0;
+    transform: rotate(180deg);
+  }
+
+  header {
+    width: 100%; max-width: 760px;
+    padding: 3rem 2rem 1.5rem;
+    text-align: center; position: relative; z-index: 1;
+  }
+
+  .header-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.18em;
+    color: var(--amber-warm); text-transform: uppercase; margin-bottom: 0.75rem;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 600; color: var(--amber-deep);
+    line-height: 1.15; margin-bottom: 0.5rem;
+  }
+  h1 em { font-style: italic; color: var(--amber-warm); }
+
+  .header-sub {
+    font-size: 1rem; color: var(--ink-muted);
+    font-style: italic; margin-top: 0.4rem;
+  }
+
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 1.25rem auto; max-width: 280px;
+  }
+  .divider-line { flex: 1; height: 1px; background: var(--cream-dark); }
+  .divider-icon { color: var(--amber-warm); font-size: 1rem; }
+
+  .sim-card {
+    width: 100%; max-width: 760px;
+    background: var(--paper);
+    border: 1px solid var(--cream-dark);
+    border-radius: 20px;
+    box-shadow: 0 6px 48px rgba(107,58,16,0.10), 0 1px 4px rgba(107,58,16,0.05);
+    overflow: hidden; position: relative; z-index: 1; margin: 0 1rem;
+  }
+
+  .progress-bar { display: flex; height: 3px; }
+  .prog-seg { flex: 1; background: var(--cream-dark); transition: background 0.5s ease; }
+  .prog-seg.done   { background: var(--amber-warm); }
+  .prog-seg.active { background: var(--amber-soft); }
+
+  .stage-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem 0.75rem;
+    border-bottom: 1px solid var(--cream-dark);
+  }
+
+  .stage-chip {
+    font-family: 'DM Mono', monospace; font-size: 0.68rem;
+    letter-spacing: 0.1em; background: var(--amber-pale);
+    color: var(--amber-mid); padding: 4px 12px; border-radius: 20px;
+  }
+
+  .stage-dots { display: flex; gap: 7px; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--cream-dark); transition: background 0.4s, transform 0.3s;
+  }
+  .dot.done   { background: var(--amber-warm); }
+  .dot.active { background: var(--amber-deep); transform: scale(1.3); }
+
+  .visual-area {
+    width: 100%;
+    background: linear-gradient(180deg, #f5ede0 0%, #ede0cc 100%);
+    border-bottom: 1px solid var(--cream-dark);
+    position: relative; overflow: hidden;
+  }
+  .visual-area svg { display: block; width: 100%; }
+
+  .stage-name { padding: 1.25rem 1.5rem 0.25rem; }
+  .stage-number {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    color: var(--ink-muted); letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .stage-title { font-size: 1.4rem; font-weight: 600; color: var(--amber-deep); line-height: 1.2; }
+
+  .explanation { padding: 0.75rem 1.5rem 1rem; }
+  .explanation p { font-size: 0.95rem; line-height: 1.75; color: var(--ink-soft); }
+
+  .insight-box {
+    margin-top: 0.85rem; display: flex; align-items: flex-start; gap: 10px;
+    background: var(--rust-pale); border-left: 3px solid var(--rust);
+    border-radius: 0 8px 8px 0; padding: 0.6rem 1rem;
+  }
+  .insight-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  .insight-text {
+    font-family: 'DM Mono', monospace; font-size: 0.75rem;
+    color: #6b2010; line-height: 1.55;
+  }
+
+  .controls {
+    padding: 1rem 1.5rem 1.5rem; display: flex; gap: 10px;
+    flex-wrap: wrap; border-top: 1px solid var(--cream-dark); align-items: center;
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    letter-spacing: 0.05em; padding: 9px 18px; border-radius: 8px;
+    border: 1.5px solid var(--cream-dark); background: transparent;
+    color: var(--ink-soft); cursor: pointer;
+    transition: all 0.18s ease; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--cream-dark); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-primary { background: var(--amber-deep); border-color: var(--amber-deep); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--amber-mid); border-color: var(--amber-mid); }
+  .btn-complete { background: var(--rust); border-color: var(--rust); color: #fff; cursor: default; }
+  .controls-spacer { flex: 1; }
+
+  footer {
+    margin-top: 2rem; font-family: 'DM Mono', monospace;
+    font-size: 0.65rem; color: var(--ink-muted);
+    letter-spacing: 0.08em; text-align: center; position: relative; z-index: 1;
+  }
+
+  @keyframes fallIn {
+    from { opacity:0; transform:translateY(-25px) rotate(-10deg); }
+    to   { opacity:1; transform:translateY(0) rotate(0deg); }
+  }
+  @keyframes driftLeaf {
+    0%,100% { transform:translateY(0) rotate(0deg); }
+    40% { transform:translateY(-4px) rotate(1.5deg); }
+    70% { transform:translateY(3px) rotate(-1deg); }
+  }
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-15px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  @keyframes pressPlate {
+    0%   { transform:translateY(-28px); opacity:0; }
+    65%  { transform:translateY(5px); }
+    100% { transform:translateY(0); opacity:1; }
+  }
+  @keyframes crackPulse {
+    0%,100% { opacity:0.4; }
+    50% { opacity:1; }
+  }
+  @keyframes dustFloat {
+    0%   { opacity:0; transform:translateY(0); }
+    40%  { opacity:0.7; }
+    100% { opacity:0; transform:translateY(-16px) translateX(6px); }
+  }
+  @keyframes crumbleSettle {
+    0%  { opacity:0; transform:scale(0.95); }
+    100%{ opacity:1; transform:scale(1); }
+  }
+  @keyframes sparkle {
+    0%,100% { opacity:0; transform:scale(0); }
+    50% { opacity:1; transform:scale(1); }
+  }
+  @keyframes finalReveal {
+    0%  { opacity:0; transform:scale(0.92); }
+    60% { transform:scale(1.02); }
+    100%{ opacity:1; transform:scale(1); }
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 2rem 1rem 1rem; }
+    .stage-meta { padding: 0.75rem 1rem; }
+    .stage-name { padding: 1rem 1rem 0.25rem; }
+    .explanation { padding: 0.5rem 1rem 0.75rem; }
+    .controls { padding: 0.75rem 1rem 1.25rem; gap: 8px; }
+    .btn { padding: 8px 12px; font-size: 0.65rem; }
+  }
+</style>
+</head>
+<body>
+
+<svg class="corner-decor" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="50" cy="40" rx="28" ry="16" fill="#a05a1a" transform="rotate(-35 50 40)"/>
+  <line x1="50" y1="30" x2="50" y2="56" stroke="#6b3a10" stroke-width="1.2"/>
+  <ellipse cx="30" cy="90" rx="22" ry="12" fill="#c97828" transform="rotate(20 30 90)"/>
+  <line x1="30" y1="82" x2="30" y2="104" stroke="#6b3a10" stroke-width="1"/>
+  <ellipse cx="80" cy="75" rx="18" ry="10" fill="#a83a1a" transform="rotate(-55 80 75)"/>
+  <ellipse cx="55" cy="130" rx="20" ry="11" fill="#e6a855" transform="rotate(10 55 130)"/>
+</svg>
+<svg class="corner-decor br" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="50" cy="40" rx="28" ry="16" fill="#a05a1a" transform="rotate(-35 50 40)"/>
+  <line x1="50" y1="30" x2="50" y2="56" stroke="#6b3a10" stroke-width="1.2"/>
+  <ellipse cx="30" cy="90" rx="22" ry="12" fill="#c97828" transform="rotate(20 30 90)"/>
+  <ellipse cx="80" cy="75" rx="18" ry="10" fill="#a83a1a" transform="rotate(-55 80 75)"/>
+  <ellipse cx="55" cy="130" rx="20" ry="11" fill="#e6a855" transform="rotate(10 55 130)"/>
+</svg>
+
+<header>
+  <p class="header-eyebrow">Interactive Science Simulation</p>
+  <h1>Compressing <em>Dry Leaves</em></h1>
+  <p class="header-sub">Six stages from brittle autumn leaf to flat, preserved specimen</p>
+  <div class="divider">
+    <div class="divider-line"></div>
+    <span class="divider-icon">🍂</span>
+    <div class="divider-line"></div>
+  </div>
+</header>
+
+<div class="sim-card">
+  <div class="progress-bar" id="progress-bar"></div>
+  <div class="stage-meta">
+    <span class="stage-chip" id="stage-chip">Stage 1 of 6</span>
+    <div class="stage-dots" id="stage-dots"></div>
+  </div>
+  <div class="visual-area">
+    <svg id="sim-svg" viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+  <div class="stage-name">
+    <div class="stage-number" id="stage-number">01 — Collection</div>
+    <div class="stage-title" id="stage-title">The dry autumn leaf</div>
+  </div>
+  <div class="explanation">
+    <p id="explanation-text"></p>
+    <div class="insight-box">
+      <span class="insight-icon">🔬</span>
+      <span class="insight-text" id="insight-text"></span>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btn-prev" onclick="prevStage()" disabled>← Previous stage</button>
+    <div class="controls-spacer"></div>
+    <button class="btn btn-primary" id="btn-next" onclick="nextStage()">Next: place in press →</button>
+  </div>
+</div>
+
+<footer>Dry Leaf Compressor Simulation &nbsp;·&nbsp; Open in any browser &nbsp;·&nbsp; Share freely</footer>
+
+<script>
+const AMBER = '#c97828', AMBER2 = '#a05a1a', RUST = '#a83a1a', BROWN = '#7a4a20', TAN = '#d4a060';
+
+const STAGES = [
+  {
+    chip:"Stage 1 of 6", num:"01 — Collection", title:"The dry autumn leaf",
+    next:"Next: place in press →",
+    explanation:"The leaf has already fallen and dried naturally on the ground. Chlorophyll has broken down, revealing the amber, rust, and brown pigments underneath. The cell walls have dehydrated and become rigid and brittle — this is what makes a dry leaf crunch and curl when you pick it up. The challenge of compression is to flatten this curled, fragile structure without shattering it.",
+    insight:"A dry leaf has already lost most of its moisture — down to roughly 5–15% water content. The challenge now is not removing moisture, but controlling breakage during flattening.",
+    draw: drawStage1
+  },
+  {
+    chip:"Stage 2 of 6", num:"02 — Placement", title:"Positioning in the press",
+    next:"Next: apply slow pressure →",
+    explanation:"The dry leaf is carefully laid between two sheets of plain paper — not blotting paper, since moisture absorption is no longer the goal. The curled edges must be gently coaxed flat by hand before the boards close. This is the most delicate step: a dry leaf has zero flexibility and will crack along its veins if forced too quickly.",
+    insight:"Professional tip: hold the leaf in slightly humid air, or place a damp cloth nearby for a few minutes first. Just enough ambient moisture can soften a very brittle leaf to uncurl it safely before pressing.",
+    draw: drawStage2
+  },
+  {
+    chip:"Stage 3 of 6", num:"03 — Slow pressure", title:"Gradual compression begins",
+    next:"Next: stress fractures form →",
+    explanation:"Unlike pressing fresh leaves, dry leaf compression must be applied extremely gradually. The boards are tightened in small increments over hours, not minutes. The rigid, dehydrated cell walls need time to creep and yield under load. Too much pressure at once and the leaf shatters. The total pressure used is also much lighter than for fresh leaves.",
+    insight:"Compression rate is everything. Slow, incremental pressure allows brittle cellulose fibres to realign and bend rather than snap. Think of bending a dry cracker slowly versus snapping it.",
+    draw: drawStage3
+  },
+  {
+    chip:"Stage 4 of 6", num:"04 — Micro-fractures", title:"Controlled stress fractures",
+    next:"Next: the leaf lies flat →",
+    explanation:"As pressure mounts, tiny micro-fractures open along the leaf's natural fold lines and vein boundaries — the weakest points in its structure. This is actually desirable and expected. The fractures allow the rigid sections between veins to pivot and lie flat without catastrophic shattering. Think of it like controlled cracking of chocolate along its score lines.",
+    insight:"The venation pattern is a built-in map of where the leaf will fracture. Major veins become hinges, and the panels of leaf tissue between them flatten individually — a remarkably elegant mechanical structure.",
+    draw: drawStage4
+  },
+  {
+    chip:"Stage 5 of 6", num:"05 — Flattening", title:"The leaf lies flat",
+    next:"Next: see the finished result →",
+    explanation:"After sustained pressure — typically 24 to 72 hours for a dry leaf — the structure has fully yielded. The curled three-dimensional form is now a flat two-dimensional plane. The micro-fractures are present but the leaf holds together as a single piece. The pigment pattern, venation detail, and silhouette are completely intact.",
+    insight:"Leave the leaf under pressure for an extra 24 hours after it appears flat. Removing it too early allows the cellulose fibres to spring back slightly — the extra time 'sets' the new flat configuration permanently.",
+    draw: drawStage5
+  },
+  {
+    chip:"Stage 6 of 6", num:"06 — Complete", title:"Preserved specimen",
+    next:null,
+    explanation:"The compression is complete. The once-curled, brittle autumn leaf is now a flat, stable specimen. Its amber and rust colours are preserved exactly as they were at the moment of collection. Mounted behind glass or stored in a herbarium sheet, it will hold this form indefinitely. The fracture lines become part of the aesthetic — evidence of the transformation the leaf underwent.",
+    insight:"Dry pressed leaves are more fragile than fresh-pressed leaves long-term. Store flat, away from UV light and humidity, and never roll or fold the finished specimen — the fracture lines will re-open.",
+    draw: drawStage6
+  }
+];
+
+let current = 0;
+
+function renderStage(i) {
+  const s = STAGES[i];
+  document.getElementById('stage-chip').textContent = s.chip;
+  document.getElementById('stage-number').textContent = s.num;
+  document.getElementById('stage-title').textContent = s.title;
+  document.getElementById('explanation-text').textContent = s.explanation;
+  document.getElementById('insight-text').textContent = s.insight;
+  const pb = document.getElementById('progress-bar');
+  pb.innerHTML = '';
+  for (let j=0;j<STAGES.length;j++){
+    const seg=document.createElement('div');
+    seg.className='prog-seg'+(j<i?' done':j===i?' active':'');
+    pb.appendChild(seg);
+  }
+  const dots=document.getElementById('stage-dots');
+  dots.innerHTML='';
+  for(let j=0;j<STAGES.length;j++){
+    const d=document.createElement('div');
+    d.className='dot'+(j<i?' done':j===i?' active':'');
+    dots.appendChild(d);
+  }
+  document.getElementById('btn-prev').disabled=i===0;
+  const btnNext=document.getElementById('btn-next');
+  if(s.next){btnNext.textContent=s.next;btnNext.className='btn btn-primary';btnNext.disabled=false;}
+  else{btnNext.textContent='✦ Complete — beautifully pressed';btnNext.className='btn btn-complete';btnNext.disabled=true;}
+  const svg=document.getElementById('sim-svg');
+  svg.innerHTML='';
+  s.draw(svg);
+}
+
+function nextStage(){if(current<STAGES.length-1){current++;renderStage(current);}}
+function prevStage(){if(current>0){current--;renderStage(current);}}
+
+function mk(tag,attrs,parent){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const[k,v]of Object.entries(attrs||{}))el.setAttribute(k,v);
+  if(parent)parent.appendChild(el);
+  return el;
+}
+
+function leafD(cx,cy,sx,sy){
+  const s=sx||1,t=sy||sx||1;
+  return[`M${cx},${cy+56*t}`,
+    `C${cx-16*s},${cy+42*t} ${cx-46*s},${cy+26*t} ${cx-65*s},${cy+6*t}`,
+    `C${cx-80*s},${cy-10*t} ${cx-55*s},${cy-24*t} ${cx-36*s},${cy-14*t}`,
+    `C${cx-50*s},${cy-40*t} ${cx-30*s},${cy-60*t} ${cx-16*s},${cy-64*t}`,
+    `C${cx-26*s},${cy-84*t} ${cx-7*s},${cy-94*t} ${cx},${cy-98*t}`,
+    `C${cx+7*s},${cy-94*t} ${cx+26*s},${cy-84*t} ${cx+16*s},${cy-64*t}`,
+    `C${cx+30*s},${cy-60*t} ${cx+50*s},${cy-40*t} ${cx+36*s},${cy-14*t}`,
+    `C${cx+55*s},${cy-24*t} ${cx+80*s},${cy-10*t} ${cx+65*s},${cy+6*t}`,
+    `C${cx+46*s},${cy+26*t} ${cx+16*s},${cy+42*t} ${cx},${cy+56*t}Z`].join(' ');
+}
+
+function curledD(cx,cy){
+  return[`M${cx},${cy+56}`,
+    `C${cx-14},${cy+38} ${cx-42},${cy+18} ${cx-60},${cy-4}`,
+    `C${cx-74},${cy-18} ${cx-48},${cy-28} ${cx-28},${cy-16}`,
+    `C${cx-44},${cy-44} ${cx-22},${cy-66} ${cx-8},${cy-70}`,
+    `C${cx-16},${cy-90} ${cx-4},${cy-100} ${cx+2},${cy-102}`,
+    `C${cx+10},${cy-96} ${cx+30},${cy-86} ${cx+22},${cy-62}`,
+    `C${cx+38},${cy-58} ${cx+58},${cy-36} ${cx+40},${cy-10}`,
+    `C${cx+62},${cy-20} ${cx+84},${cy-6} ${cx+68},${cy+10}`,
+    `C${cx+48},${cy+30} ${cx+18},${cy+44} ${cx},${cy+56}Z`].join(' ');
+}
+
+function drawVeins(p,cx,cy,sx,sy,col,op){
+  const s=sx||1,t=sy||sx||1;
+  [[0,52,0,-90],[0,16,-36,-34],[0,16,36,-34],[0,-14,-52,-8],[0,-14,52,-8],[0,16,-18,-60],[0,16,18,-60]]
+  .forEach(([x1,y1,x2,y2])=>{
+    mk('line',{x1:cx+x1*s,y1:cy+y1*t,x2:cx+x2*s,y2:cy+y2*t,
+      stroke:col||BROWN,'stroke-width':'0.9',opacity:op||'0.4','stroke-linecap':'round'},p);
+  });
+}
+
+// Stage 1 — Dry curled leaf
+function drawStage1(svg){
+  const defs=mk('defs',{},svg);
+  const rg=mk('radialGradient',{id:'ag1',cx:'50%',cy:'50%',r:'50%'},defs);
+  mk('stop',{offset:'0%','stop-color':'#f0d4a0','stop-opacity':'0.5'},rg);
+  mk('stop',{offset:'100%','stop-color':'#ede0cc','stop-opacity':'0'},rg);
+  mk('ellipse',{cx:340,cy:150,rx:220,ry:120,fill:'url(#ag1)'},svg);
+  // ground debris
+  [[205,243,11,5,BROWN,'-22'],[428,249,9,4,RUST,'-8'],[272,254,7,3,TAN,'7'],[382,245,8,4,AMBER2,'16']].forEach(([x,y,rx,ry,f,rot])=>{
+    mk('ellipse',{cx:x,cy:y,rx,ry,fill:f,opacity:'0.28',transform:`rotate(${rot} ${x} ${y})`},svg);
+  });
+  mk('ellipse',{cx:342,cy:257,rx:82,ry:9,fill:'#6b3a10',opacity:'0.09'},svg);
+
+  const g=mk('g',{style:'animation:fallIn 1s cubic-bezier(0.22,1,0.36,1) both, driftLeaf 5s ease-in-out 1.2s infinite; transform-origin:340px 155px'},svg);
+  // shadow/depth layer offset
+  mk('path',{d:curledD(344,158),fill:'#8a5218',opacity:'0.14'},g);
+  // main body
+  mk('path',{d:curledD(340,155),fill:AMBER,stroke:BROWN,'stroke-width':'1.0'},g);
+  // rust colour patches
+  mk('path',{d:`M338 104 Q326 98 318 107 Q326 117 338 112Z`,fill:RUST,opacity:'0.32'},g);
+  mk('path',{d:`M342 140 Q356 133 362 143 Q355 152 342 148Z`,fill:BROWN,opacity:'0.22'},g);
+  // dry sheen highlight
+  mk('path',{d:`M318 100 Q325 90 334 86`,fill:'none',stroke:'#f0c878','stroke-width':'1.8','stroke-linecap':'round',opacity:'0.42'},g);
+  drawVeins(g,340,155,1,1,BROWN,'0.45');
+  mk('path',{d:'M340 213 Q337 230 334 240',stroke:BROWN,'stroke-width':'1.8','stroke-linecap':'round',fill:'none'},g);
+  // curl indicator
+  mk('path',{d:'M404 126 Q418 118 414 104',fill:'none',stroke:'#e6a855','stroke-width':'1','stroke-dasharray':'3 2'},g);
+  mk('text',{x:424,y:120,fill:AMBER2,'font-size':'10','font-family':'DM Mono, monospace'},g).textContent='↑ curled edge';
+
+  // labels
+  [[478,125,'Already dehydrated'],[478,145,'Brittle cell walls'],[478,165,'Curled — 3D shape'],[478,185,'5–15% moisture left']].forEach(([x,y,t])=>{
+    mk('line',{x1:416,y1:y,x2:x-7,y2:y,stroke:TAN,'stroke-width':'0.7','stroke-dasharray':'3 2'},svg);
+    mk('circle',{cx:416,cy:y,r:2,fill:AMBER2},svg);
+    mk('text',{x,y:y+4,fill:'#3d3528','font-size':'11','font-family':'DM Mono, monospace'},svg).textContent=t;
+  });
+}
+
+// Stage 2 — Placement
+function drawStage2(svg){
+  const CX=340,bW=400,bX=CX-bW/2;
+  const layers=[
+    {y:55,h:20,fill:'#8a8880',stroke:'#6f6e6b',label:'Top board (rigid)',side:'r',rx:4},
+    {y:75,h:12,fill:'#f5f0e8',stroke:'#c8bfaa',label:'Plain paper',side:'r',rx:2,paper:true},
+    {y:87,h:28,fill:'transparent',label:'Dry leaf — being coaxed flat',side:'l',isLeaf:true},
+    {y:115,h:12,fill:'#f5f0e8',stroke:'#c8bfaa',label:'Plain paper',side:'r',rx:2,paper:true},
+    {y:127,h:20,fill:'#6f6e6b',stroke:'#505050',label:'Bottom board (rigid)',side:'r',rx:4},
+  ];
+  layers.forEach((l,i)=>{
+    const delay=i*0.1;
+    if(l.isLeaf){
+      const g=mk('g',{style:`animation:slideDown 0.6s ease ${delay}s both;opacity:0`},svg);
+      mk('path',{d:leafD(343,103,0.88,0.22),fill:'#8a5218',opacity:'0.11'},g);
+      mk('path',{d:leafD(340,101,0.88,0.20),fill:AMBER,stroke:BROWN,'stroke-width':'0.8'},g);
+      mk('path',{d:`M328 68 Q316 62 308 70 Q315 79 328 75Z`,fill:RUST,opacity:'0.28'},g);
+      drawVeins(g,340,101,0.88,0.18,BROWN,'0.4');
+    } else {
+      const g=mk('g',{style:`animation:slideDown 0.5s ease ${delay}s both;opacity:0`},svg);
+      mk('rect',{x:bX,y:l.y,width:bW,height:l.h,rx:l.rx||2,fill:l.fill,stroke:l.stroke||'none','stroke-width':'0.5'},g);
+      if(l.paper){for(let px=bX+14;px<bX+bW-10;px+=20){mk('line',{x1:px,y1:l.y+2,x2:px,y2:l.y+l.h-2,stroke:'#ddd5c0','stroke-width':'0.4'},g);}}
+    }
+    const lx=l.side==='r'?bX+bW+14:bX-14;
+    const anchor=l.side==='r'?'start':'end';
+    const edgeX=l.side==='r'?bX+bW:bX;
+    const ly=l.y+(l.h||20)/2;
+    mk('line',{x1:edgeX,y1:ly,x2:l.side==='r'?lx-2:lx+2,y2:ly,stroke:TAN,'stroke-width':'0.6','stroke-dasharray':'3 2'},svg);
+    mk('text',{x:lx+(l.side==='r'?2:-2),y:ly+4,fill:'#3d3528','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':anchor},svg).textContent=l.label;
+  });
+  mk('rect',{x:bX,y:168,width:bW,height:30,rx:6,fill:'#fff3e8',stroke:'#c97828','stroke-width':'0.8'},svg);
+  mk('text',{x:CX,y:182,fill:'#6b3a10','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
+    .textContent='⚠  Coax curl flat gently by hand before closing the boards';
+  mk('text',{x:CX,y:196,fill:AMBER2,'font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
+    .textContent='Forcing a curled dry leaf flat in one move will crack it';
+}
+
+// Stage 3 — Slow pressure
+function drawStage3(svg){
+  const CX=340,bW=390,bX=CX-bW/2;
+  const topG=mk('g',{style:'animation:pressPlate 1s cubic-bezier(0.22,1,0.36,1) both'},svg);
+  mk('rect',{x:bX,y:48,width:bW,height:20,rx:4,fill:'#8a8880',stroke:'#6f6e6b','stroke-width':'0.5'},topG);
+  [bX+20,CX,bX+bW-20].forEach(sx=>{
+    mk('circle',{cx:sx,cy:58,r:7,fill:'#5f5e5a',stroke:'#444','stroke-width':'0.5'},topG);
+    mk('line',{x1:sx-4,y1:58,x2:sx+4,y2:58,stroke:'#333','stroke-width':'1.2'},topG);
+    mk('line',{x1:sx,y1:54,x2:sx,y2:62,stroke:'#333','stroke-width':'1.2'},topG);
+  });
+  mk('rect',{x:bX,y:68,width:bW,height:12,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
+  // leaf — still slightly uneven
+  const lG=mk('g',{},svg);
+  mk('path',{d:leafD(342,87,0.87,0.18),fill:'#8a5218',opacity:'0.12'},lG);
+  mk('path',{d:leafD(340,85,0.87,0.16),fill:AMBER,stroke:BROWN,'stroke-width':'0.7'},lG);
+  mk('path',{d:`M327 61 Q315 55 307 63 Q314 72 327 67Z`,fill:RUST,opacity:'0.28'},lG);
+  drawVeins(lG,340,85,0.87,0.14,BROWN,'0.42');
+  mk('rect',{x:bX,y:100,width:bW,height:12,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
+  mk('rect',{x:bX,y:112,width:bW,height:20,rx:4,fill:'#6f6e6b',stroke:'#555','stroke-width':'0.5'},svg);
+  // light pressure arrows
+  [[CX-120,36,48],[CX,36,48],[CX+120,36,48]].forEach(([ax,ay1,ay2])=>{
+    mk('line',{x1:ax,y1:ay1,x2:ax,y2:ay2,stroke:AMBER2,'stroke-width':'2','stroke-linecap':'round',fill:'none'},svg);
+    mk('polygon',{points:`${ax-4},${ay2-7} ${ax+4},${ay2-7} ${ax},${ay2}`,fill:AMBER2},svg);
+  });
+  // pressure gauge — low
+  const pgx=bX-55;
+  mk('rect',{x:pgx-22,y:62,width:44,height:60,rx:6,fill:'#faf5ec',stroke:TAN,'stroke-width':'0.7'},svg);
+  mk('text',{x:pgx,y:80,fill:'#3d3528','font-size':'11','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='LOW';
+  mk('text',{x:pgx,y:93,fill:AMBER2,'font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='2–3 kg';
+  mk('rect',{x:pgx-12,y:100,width:24,height:10,rx:2,fill:'#ede0cc'},svg);
+  mk('rect',{x:pgx-12,y:100,width:7,height:10,rx:2,fill:AMBER2},svg);
+  mk('text',{x:pgx,y:122,fill:AMBER2,'font-size':'8.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='GENTLE';
+  // clock
+  mk('circle',{cx:bX+bW+50,cy:88,r:24,fill:'#faf5ec',stroke:TAN,'stroke-width':'1'},svg);
+  mk('line',{x1:bX+bW+50,y1:88,x2:bX+bW+50,y2:68,stroke:'#6b3a10','stroke-width':'2','stroke-linecap':'round'},svg);
+  mk('line',{x1:bX+bW+50,y1:88,x2:bX+bW+63,y2:93,stroke:'#6b3a10','stroke-width':'1.5','stroke-linecap':'round'},svg);
+  mk('text',{x:bX+bW+50,y:124,fill:AMBER2,'font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='hours';
+  mk('text',{x:CX,y:156,fill:'#7a6e5e','font-size':'11','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
+    .textContent='Tighten in small increments over several hours — never all at once';
+}
+
+// Stage 4 — Micro-fractures
+function drawStage4(svg){
+  const CX=340,bW=390,bX=CX-bW/2;
+  mk('rect',{x:bX,y:48,width:bW,height:18,rx:4,fill:'#8a8880',stroke:'#6f6e6b','stroke-width':'0.5'},svg);
+  mk('rect',{x:bX,y:66,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
+  const lG=mk('g',{},svg);
+  mk('path',{d:leafD(340,83,0.88,0.13),fill:AMBER,stroke:BROWN,'stroke-width':'0.6'},lG);
+  mk('path',{d:`M325 59 Q313 53 306 61 Q312 70 325 66Z`,fill:RUST,opacity:'0.28'},lG);
+  drawVeins(lG,340,83,0.88,0.11,BROWN,'0.45');
+  // fracture cracks
+  [`M300 75 Q305 82 298 89`,`M376 77 Q382 84 376 93`,`M340 57 Q336 64 338 71`,
+   `M319 89 Q314 96 317 103`,`M362 87 Q367 94 362 101`].forEach((d,j)=>{
+    const cg=mk('g',{style:`animation:crackPulse 1.4s ease-in-out ${j*0.28}s infinite`},lG);
+    mk('path',{d,fill:'none',stroke:'#5a2a08','stroke-width':'1.1','stroke-linecap':'round',opacity:'0.8'},cg);
+  });
+  // dust particles
+  [[296,76],[378,80],[340,59],[318,91],[365,89]].forEach(([dx,dy],j)=>{
+    const dg=mk('g',{style:`animation:dustFloat 2s ease-out ${j*0.4}s infinite`},svg);
+    mk('circle',{cx:dx,cy:dy-4,r:1.5,fill:BROWN,opacity:'0.5'},dg);
+  });
+  mk('rect',{x:bX,y:100,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
+  mk('rect',{x:bX,y:111,width:bW,height:18,rx:4,fill:'#6f6e6b',stroke:'#555','stroke-width':'0.5'},svg);
+  // fracture diagram inset
+  const fX=78,fY=148;
+  mk('rect',{x:fX-10,y:fY-10,width:210,height:128,rx:8,fill:'#fff8ee',stroke:TAN,'stroke-width':'0.7'},svg);
+  mk('text',{x:fX+95,y:fY+8,fill:'#6b3a10','font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='Fracture map';
+  const fp=mk('g',{transform:`translate(${fX+10},${fY+18})`},svg);
+  mk('rect',{x:0,y:0,width:170,height:84,rx:4,fill:'#f5e2c0'},fp);
+  [[85,0,85,84],[0,42,170,42],[42,0,62,84],[128,0,108,84],[0,21,85,42],[85,42,170,63]].forEach(([x1,y1,x2,y2])=>{
+    mk('line',{x1,y1,x2,y2,stroke:BROWN,'stroke-width':'0.7',opacity:'0.38'},fp);
+  });
+  [[42,37,50,45],[118,38,126,46],[85,13,93,21],[60,66,68,74]].forEach(([x1,y1,x2,y2],j)=>{
+    const cg=mk('g',{style:`animation:crackPulse 1.6s ease-in-out ${j*0.35}s infinite`},fp);
+    mk('path',{d:`M${x1},${y1} L${x2},${y2}`,stroke:'#5a2a08','stroke-width':'1.6','stroke-linecap':'round',fill:'none'},cg);
+    mk('path',{d:`M${x2},${y1} L${x1},${y2}`,stroke:'#5a2a08','stroke-width':'1.6','stroke-linecap':'round',fill:'none'},cg);
+  });
+  mk('text',{x:85,y:100,fill:'#7a6e5e','font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},fp)
+    .textContent='× = fracture points along veins';
+  // right labels
+  [[556,165,'Veins act as'],[556,179,'natural hinges'],[556,195,'Panels flatten'],[556,209,'between them']].forEach(([x,y,t])=>{
+    mk('text',{x,y,fill:'#7a6e5e','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent=t;
+  });
+}
+
+// Stage 5 — Flat
+function drawStage5(svg){
+  const CX=340,bW=380,bX=CX-bW/2;
+  mk('rect',{x:bX,y:48,width:bW,height:18,rx:4,fill:'#8a8880',stroke:'#6f6e6b','stroke-width':'0.5'},svg);
+  mk('rect',{x:bX,y:66,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
+  const lG=mk('g',{style:'animation:crumbleSettle 1s ease both'},svg);
+  mk('path',{d:leafD(340,80,0.88,0.09),fill:AMBER,stroke:BROWN,'stroke-width':'0.6'},lG);
+  mk('path',{d:`M322 65 Q312 60 306 67 Q311 74 322 71Z`,fill:RUST,opacity:'0.3'},lG);
+  mk('path',{d:`M357 78 Q367 74 373 81 Q366 88 357 85Z`,fill:RUST,opacity:'0.22'},lG);
+  drawVeins(lG,340,80,0.88,0.07,BROWN,'0.5');
+  // fracture lines — still visible, aesthetic now
+  [`M302 75 Q306 79 301 84`,`M375 76 Q380 80 374 85`,`M340 58 Q337 62 338 66`].forEach(d=>{
+    mk('path',{d,fill:'none',stroke:'#5a2a08','stroke-width':'0.8','stroke-linecap':'round',opacity:'0.45'},lG);
+  });
+  mk('rect',{x:bX,y:89,width:bW,height:11,rx:2,fill:'#f5f0e8',stroke:'#c8bfaa','stroke-width':'0.5'},svg);
+  mk('rect',{x:bX,y:100,width:bW,height:18,rx:4,fill:'#6f6e6b',stroke:'#555','stroke-width':'0.5'},svg);
+  // success callout
+  mk('rect',{x:bX,y:136,width:bW,height:30,rx:6,fill:'#edf7ed',stroke:'#4a8a4a','stroke-width':'0.7'},svg);
+  mk('text',{x:CX,y:150,fill:'#2a5a2a','font-size':'10.5','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
+    .textContent='✓ Fully flat after 24–72 hours of sustained pressure';
+  mk('text',{x:CX,y:163,fill:'#3a7a3a','font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg)
+    .textContent='Cellulose fibres have permanently realigned into 2D plane';
+  // side profile
+  mk('text',{x:200,y:196,fill:'#7a6e5e','font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='Side profile';
+  mk('rect',{x:140,y:202,width:120,height:3,rx:1,fill:AMBER,stroke:BROWN,'stroke-width':'0.4'},svg);
+  mk('text',{x:200,y:220,fill:AMBER2,'font-size':'9','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent='≈ 0.3mm thick';
+  // set tip
+  [[500,196,'Leave extra 24h after'],[500,210,'it looks flat — cellulose'],[500,224,'needs time to "set"']].forEach(([x,y,t])=>{
+    mk('text',{x,y,fill:'#7a6e5e','font-size':'10','font-family':'DM Mono, monospace','text-anchor':'middle'},svg).textContent=t;
+  });
+}
+
+// Stage 6 — Finished
+function drawStage6(svg){
+  const defs=mk('defs',{},svg);
+  const rg=mk('radialGradient',{id:'sg6',cx:'50%',cy:'50%',r:'50%'},defs);
+  mk('stop',{offset:'0%','stop-color':'#f0d4a0','stop-opacity':'0.7'},rg);
+  mk('stop',{offset:'100%','stop-color':'#ede0cc','stop-opacity':'0'},rg);
+  mk('ellipse',{cx:340,cy:148,rx:170,ry:100,fill:'url(#sg6)'},svg);
+  // mounting paper background
+  mk('rect',{x:220,y:58,width:240,height:192,rx:4,fill:'#faf8f3',stroke:'#d4c8a8','stroke-width':'0.7'},svg);
+
+  const g=mk('g',{style:'animation:finalReveal 1.4s cubic-bezier(0.22,1,0.36,1) both; transform-origin:340px 150px'},svg);
+  mk('path',{d:leafD(342,151,0.88,0.08),fill:'#8a5218',opacity:'0.11'},g);
+  mk('path',{d:leafD(340,149,0.88,0.08),fill:AMBER,stroke:BROWN,'stroke-width':'0.5'},g);
+  // colour variation patches
+  mk('path',{d:`M322 122 Q311 117 304 124 Q310 131 322 128Z`,fill:RUST,opacity:'0.34'},g);
+  mk('path',{d:`M357 137 Q367 133 373 140 Q366 148 357 145Z`,fill:RUST,opacity:'0.27'},g);
+  mk('path',{d:`M340 157 Q352 152 358 160 Q350 168 340 165Z`,fill:BROWN,opacity:'0.2'},g);
+  drawVeins(g,340,149,0.88,0.07,BROWN,'0.55');
+  mk('path',{d:'M340 195 Q338 205 336 212',stroke:BROWN,'stroke-width':'1.5','stroke-linecap':'round',fill:'none'},g);
+  // aesthetic fracture lines
+  [`M302 141 Q306 145 300 150`,`M374 142 Q379 146 373 151`,`M340 123 Q337 127 338 131`].forEach(d=>{
+    mk('path',{d,fill:'none',stroke:'#5a2a08','stroke-width':'0.7','stroke-linecap':'round',opacity:'0.42'},g);
+  });
+
+  // sparkles
+  [[228,112],[452,112],[224,192],[454,190],[340,80]].forEach(([sx,sy],j)=>{
+    const sg=mk('g',{style:`animation:sparkle 2.2s ease-in-out ${j*0.44}s infinite`},svg);
+    mk('path',{d:`M${sx},${sy-5} L${sx},${sy+5} M${sx-5},${sy} L${sx+5},${sy}`,
+      stroke:AMBER2,'stroke-width':'1.1','stroke-linecap':'round'},sg);
+  });
+
+  // callouts
+  [[128,126,'fracture lines','part of the aesthetic'],[128,168,'amber pigment','permanently locked'],
+   [550,126,'venation detail','fully visible'],[550,168,'store flat','away from UV']].forEach(([fx,fy,v,u])=>{
+    const anchor=fx<340?'end':'start';
+    mk('text',{x:fx,y:fy-1,fill:AMBER2,'font-size':'11.5','font-family':'DM Mono, monospace','font-weight':'500','text-anchor':anchor},svg).textContent=v;
+    mk('text',{x:fx,y:fy+13,fill:'#7a6e5e','font-size':'9','font-family':'DM Mono, monospace','text-anchor':anchor},svg).textContent=u;
+  });
+
+  mk('text',{x:340,y:268,fill:AMBER2,'font-size':'11.5','font-family':'DM Mono, monospace',
+    'text-anchor':'middle','font-style':'italic'},svg)
+    .textContent='One brittle autumn moment — preserved forever.';
+}
+
+renderStage(0);
+</script>
+</body>
+</html>
